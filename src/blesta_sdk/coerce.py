@@ -20,9 +20,11 @@ three layers up. The helpers here never raise on bad input: they return a
 neutral value (``[]``, ``0.0``, *default*, ``None``) so a single odd record
 cannot abort a whole extraction.
 
-The behaviour is pinned to the helpers in blare's ``_util.py`` so that blare
-can delegate to this module without any reported figure changing; the quirks
-documented on each function are part of that contract.
+The contract is the behaviour documented on each function, quirks included,
+and ``tests/test_coerce.py`` pins it. Some quirks follow from the simple rules
+above and are kept on purpose, so that a caller that moves its own coercion
+onto these helpers sees the same results, and a figure it already reports does
+not change.
 
 Usage::
 
