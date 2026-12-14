@@ -124,10 +124,10 @@ The `--last-request` flag (legacy mode only) returns a redacted args dict (sensi
 
 ## CI/CD
 
-- `.github/workflows/test.yml` — tests, black, ruff on push/PR to main (Python 3.9/3.12/3.13 matrix)
+- `.github/workflows/ci.yml` — on push/PR to main runs `just setup`, `just check` (ruff, black) and `just test` (pytest, coverage ≥ 97%), Python 3.9–3.13 matrix; `just` is installed from PyPI (`rust-just`, pinned)
 - `.github/workflows/pr-title.yml` — rejects PR titles that aren't Conventional Commits
 - `.github/workflows/release-please.yml` — on push to main, maintains the release PR; when it's merged, creates the tag/release and calls `publish.yml` and `publish-master.yml`
-- `.github/workflows/publish.yml` — reusable (called by release-please, or manual dispatch on a tag): test gate, `uv build`, `uv publish` with `PYPI_TOKEN`
+- `.github/workflows/publish.yml` — reusable (called by release-please, or manual dispatch on a tag): test gate (`just test`), `uv build`, `uv publish` with `PYPI_TOKEN`
 - `.github/workflows/publish-master.yml` — reusable (called by release-please, or manual dispatch with a tag): commits the tag's tree onto `master` with the release notes as the message, creating `master` on the first release. Nothing else writes to `master`
 
 ## Related: Blesta Extension Dev Kit
