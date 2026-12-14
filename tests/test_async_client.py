@@ -2144,3 +2144,23 @@ async def test_async_count_for_with_schema(caplog, async_api):
     assert result == 99
     mock_count.assert_called_once_with("transactions", "getListCount", None)
     assert not any("falling back" in r.message for r in caplog.records)
+
+
+# --- call() consults the schema for core and plugin models (#155) ---
+
+
+@pytest.mark.parametrize(
+    ("model", "method", "expected"),
+    [
+        # Schema says DELETE; the name heuristic would fall back to POST.
+        ("clients", "clearClientCache", "DELETE"),
+        # Schema says GET; the name heuristic would fall back to POST.
+        ("support_manager.support_manager_tickets", "checkLoopBack", "GET"),
+    ],
+)
+async def test_async_call_uses_schema_for_lowercase_model(
+    async_api, model, method, expected
+):
+    with patch.object(async_api, "submit", new_callable=AsyncMock) as mock_submit:
+        await async_api.call(model, method)
+    mock_submit.assert_awaited_once_with(model, method, None, expected)

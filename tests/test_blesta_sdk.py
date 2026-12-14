@@ -3171,3 +3171,21 @@ class TestCliSubcommandHelp:
         assert args.method == "getList"
         assert args.action == "GET"
         assert args.subcommand is None
+
+
+# --- call() consults the schema for core and plugin models (#155) ---
+
+
+@pytest.mark.parametrize(
+    ("model", "method", "expected"),
+    [
+        # Schema says DELETE; the name heuristic cannot classify it.
+        ("clients", "clearClientCache", "DELETE"),
+        # Schema says GET; the name heuristic cannot classify it.
+        ("support_manager.support_manager_tickets", "checkLoopBack", "GET"),
+    ],
+)
+def test_call_uses_schema_for_lowercase_model(blesta_request, model, method, expected):
+    with patch.object(blesta_request, "submit") as mock_submit:
+        blesta_request.call(model, method)
+    mock_submit.assert_called_once_with(model, method, None, expected)

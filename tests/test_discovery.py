@@ -837,3 +837,45 @@ class TestBundledSupportManagerDiscovery:
             for e in entries
             if e["model"].startswith("support_manager.")
         )
+
+
+# ---------------------------------------------------------------------------
+# Model names are matched case-insensitively (#155)
+# ---------------------------------------------------------------------------
+
+
+class TestModelNameLookup:
+    """Callers write models as the URL does; the core schema keys class names."""
+
+    @pytest.fixture(scope="class")
+    def bundled(self):
+        return BlestaDiscovery()
+
+    @pytest.mark.parametrize("name", ["clients", "Clients", "CLIENTS"])
+    def test_core_model_resolves_any_case(self, bundled, name):
+        # The name heuristic cannot classify clearClientCache; the schema can.
+        sentinel = "_UNRESOLVED_"
+        assert bundled.resolve_http_method(name, "clearClientCache", sentinel) == (
+            "DELETE"
+        )
+
+    def test_snake_case_core_model_resolves(self, bundled):
+        assert bundled.resolve_http_method("report_manager", "fetchAll", "X") == "GET"
+
+    def test_lookups_return_the_schema_key(self, bundled):
+        assert bundled.get_method_spec("clients", "getList").model == "Clients"
+        assert bundled.list_methods("clients") == bundled.list_methods("Clients")
+        assert bundled.suggest_pagination_pair("clients") == "getListCount"
+
+    @pytest.mark.parametrize(
+        "name", [SUPPORT_TICKETS, "Support_Manager.Support_Manager_Tickets"]
+    )
+    def test_plugin_model_resolves(self, bundled, name):
+        sentinel = "_UNRESOLVED_"
+        assert bundled.resolve_http_method(name, "checkLoopBack", sentinel) == "GET"
+        assert bundled.get_method_spec(name, "getList").model == SUPPORT_TICKETS
+
+    def test_unknown_model_still_misses(self, bundled):
+        assert bundled.resolve_http_method("nosuchmodel", "getList", "X") == "X"
+        with pytest.raises(KeyError, match="nosuchmodel"):
+            bundled.list_methods("nosuchmodel")
