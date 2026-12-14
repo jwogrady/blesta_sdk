@@ -7,6 +7,14 @@ on:
 permissions:
   contents: read
 
+# One run at a time: two pushes in quick succession otherwise race on the
+# release branch. Runs queue rather than cancel, so a run that is already
+# tagging or publishing is never interrupted; GitHub keeps only the newest
+# pending run, which sees all of main anyway.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   release-please:
     runs-on: ubuntu-latest
