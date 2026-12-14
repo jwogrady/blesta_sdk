@@ -306,7 +306,8 @@ Pre-built prompt templates for common Blesta AI workflows:
 | `blesta_plan_migration` | Plan a data migration from one Blesta instance to another |
 | `blesta_reconcile_invoices` | Reconcile invoices against payment transaction records |
 | `blesta_extract_customer_snapshot` | Extract a complete customer data snapshot |
-| `blesta_map_to_prime_account` | Map Blesta fields to a target billing system schema |
+| `blesta_map_to_target_system` | Map Blesta fields to a target billing system schema |
+| `blesta_map_to_prime_account` | Deprecated alias of `blesta_map_to_target_system` (same text); removed in 1.0 |
 
 ---
 
