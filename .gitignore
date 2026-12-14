@@ -173,3 +173,13 @@ cython_debug/
 
 # PyPI configuration file
 .pypirc
+
+# Private engineering journal (Logseq); never committed
+/journal/
+
+# Logs
+/logs/
+
+# Secrets (they live in 1Password); .env is ignored above
+.env.*
+!.env.example

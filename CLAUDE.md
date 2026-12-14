@@ -2,6 +2,8 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
+@AGENTS.md
+
 ## Project Overview
 
 Python SDK and CLI for the Blesta billing platform REST API. Wraps HTTP requests with Basic Auth or header-based authentication and provides structured response handling, automatic pagination, batch extraction, and optional async support.

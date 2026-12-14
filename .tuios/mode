@@ -1,0 +1,95 @@
+#!/usr/bin/env bash
+# Run the blesta_sdk-dev tuios session from the command line.
+#
+#   .tuios/mode up       start the session if needed, attach this terminal and play the
+#                        full tape (.tuios/tapes/blesta_sdk.tape) into it
+#   .tuios/mode tape     play the full tape into the attached session, then name and tidy it
+#   .tuios/mode attach   attach this terminal to it
+#   .tuios/mode stop     kill the session and its panes
+#   .tuios/mode status   list the session's workspaces and panes
+#
+#   1 orchestrate  Hermes (orchestrator) beside Claude and a git brief
+#   2 code         AstroNvim beside lazygit and a shell
+set -euo pipefail
+
+ROOT=$(cd "$(dirname "$0")/.." && pwd)
+S=${TUIOS_SESSION:-blesta_sdk-dev}
+MODES=(orchestrate code)
+declare -A WS=([orchestrate]=1 [code]=2)
+ACCENT='#4FB3FF' # clear blue
+RUNDIR=${XDG_RUNTIME_DIR:-$HOME/.cache}/blesta_sdk-dev
+
+usage() { sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'; }
+
+session_exists() { tuios list-windows -s "$S" >/dev/null 2>&1; }
+
+# wait_attached: wait (up to a minute) for a client to show the session; tapes need one.
+wait_attached() {
+  local _
+  for _ in $(seq 120); do
+    [ "$(tuios session-info -s "$S" --json 2>/dev/null | jq -r .tui_attached)" = true ] && return 0
+    sleep 0.5
+  done
+  echo "no client attached to $S; attach with: .tuios/mode attach" >&2
+  return 1
+}
+
+# play <tape>: play a mode tape in the attached client, typing its Run and Type lines into
+# their panes with send-text. The bootstrap pane lacks the grant `tuios tape exec` needs to
+# type, but may send text to a named pane. Layout lines collect in a chunk played before
+# each Run or Type, so they stay in order.
+play() {
+  local src=$1 chunk="$RUNDIR/chunk.tape" cur="" last="" line kind arg
+  : >"$chunk"
+  while IFS= read -r line || [ -n "$line" ]; do
+    if [[ $line =~ ^[[:space:]]*(Run|Type)[[:space:]]+\"(.*)\"[[:space:]]*$ ]]; then
+      kind=${BASH_REMATCH[1]} arg=${BASH_REMATCH[2]}
+      arg=${arg//\\\\/\\} # a tape string reads \\ as \
+      [ "$kind" = Run ] && arg+=$'\n'
+      if [ -s "$chunk" ]; then tuios tape exec -s "$S" "$chunk" >/dev/null || return 1; : >"$chunk"; fi
+      # A Type after a Run into the same pane waits for the command's output first.
+      [ "$kind" = Type ] && [ "$last" = "$cur" ] && sleep 1.5
+      tuios send-text -s "$S" -w "$cur" "$arg" >/dev/null
+      last=$cur
+      continue
+    fi
+    [[ $line =~ ^[[:space:]]*(NewWindow|RenameWindow)[[:space:]]+\"(.*)\"[[:space:]]*$ ]] && cur=${BASH_REMATCH[2]} last=""
+    printf '%s\n' "$line" >>"$chunk"
+  done <"$src"
+  if [ -s "$chunk" ]; then tuios tape exec -s "$S" "$chunk" >/dev/null || return 1; fi
+}
+
+tape() {
+  wait_attached || return 1
+  mkdir -p "$RUNDIR"
+  local m
+  for m in "${MODES[@]}"; do play "$ROOT/.tuios/tapes/$m.tape" || return 1; done
+  printf '%s\n' 'SwitchWorkspace 1' 'FocusWindow "orch-hermes"' \
+    'Notify "blesta_sdk-dev is up · Alt+1..2 orchestrate · code" success' >"$RUNDIR/finish.tape"
+  tuios tape exec -s "$S" "$RUNDIR/finish.tape" >/dev/null || return 1
+  for m in "${MODES[@]}"; do tuios set-workspace-name -s "$S" "${WS[$m]}" "$m" >/dev/null; done
+  tuios set-session-accent -s "$S" "$ACCENT" >/dev/null 2>&1 || true
+  tuios note set -s "$S" "orchestrate · code: Alt+1..2. Hermes delegates to orch-claude." >/dev/null 2>&1 || true
+  tuios close-window -s "$S" bootstrap >/dev/null 2>&1 || true
+}
+
+up() {
+  if ! session_exists; then
+    tuios new "$S" --detach --cwd "$ROOT" >/dev/null
+    tuios set-window -s "$S" -w "$(tuios list-windows -s "$S" --json | jq -r '.windows[0].window_id')" --name bootstrap >/dev/null
+    (mkdir -p "$RUNDIR"; tape >"$RUNDIR/tape.log" 2>&1 &)
+  fi
+  exec tuios attach "$S"
+}
+
+need_session() { session_exists || { echo "no session $S; run: .tuios/mode up" >&2; exit 1; }; }
+
+case ${1:-help} in
+  up) up ;;
+  tape) need_session; tape ;;
+  attach) need_session; exec tuios attach "$S" ;;
+  stop) need_session; tuios kill-session "$S" ;;
+  status) need_session; tuios list-workspaces -s "$S"; tuios list-windows -s "$S" ;;
+  help | -h | --help) usage; echo; echo "Keys once attached: Alt+1..2 workspaces · Ctrl+B d detach" ;;
+  *) usage >&2; exit 2 ;;
+esac
