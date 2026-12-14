@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import contextlib
 import csv
+import enum
 import io
 import json
 from collections.abc import Mapping
@@ -17,7 +18,17 @@ if TYPE_CHECKING:
     import pandas
 
 
-_UNSET = object()
+class _Unset(enum.Enum):
+    """Sentinel type for a cache that has not been filled yet.
+
+    An enum member rather than ``object()`` so type checkers can narrow it
+    away with ``is``.
+    """
+
+    UNSET = enum.auto()
+
+
+_UNSET = _Unset.UNSET
 
 
 class BlestaResponse:
@@ -40,10 +51,10 @@ class BlestaResponse:
         self._raw = response
         self._status_code = status_code
         self._headers: Mapping[str, str] = headers or {}
-        self._parsed: dict[str, Any] | object = _UNSET
+        self._parsed: dict[str, Any] | _Unset = _UNSET
         self._json_valid: bool | None = None
         self._is_csv: bool | None = None
-        self._csv_cache: list[dict[str, str]] | None | object = _UNSET
+        self._csv_cache: list[dict[str, str]] | None | _Unset = _UNSET
 
     def __repr__(self) -> str:
         if self._raw and len(self._raw) > 80:
@@ -117,7 +128,7 @@ class BlestaResponse:
             or ``None`` if :attr:`is_csv` is ``False``.
         """
         if self._csv_cache is not _UNSET:
-            return self._csv_cache  # type: ignore[return-value]
+            return self._csv_cache
         if not self.is_csv:
             self._csv_cache = None
             return None
@@ -298,4 +309,4 @@ class BlestaResponse:
                 except (json.JSONDecodeError, TypeError) as e:
                     self._parsed = {"error": f"Invalid JSON response: {e}"}
                     self._json_valid = False
-        return self._parsed  # type: ignore[return-value]
+        return self._parsed

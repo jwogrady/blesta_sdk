@@ -46,12 +46,14 @@ def test_live_env_selected(monkeypatch):
 
 def test_invalid_env_raises():
     with pytest.raises(ValueError, match="must be one of"):
-        BlestaEnvConfig("prod")
+        # Deliberately invalid: checks the runtime validation behind the Literal.
+        BlestaEnvConfig("prod")  # pyright: ignore[reportArgumentType]
 
 
 def test_empty_env_raises():
     with pytest.raises(ValueError, match="must be one of"):
-        BlestaEnvConfig("")
+        # Deliberately invalid: checks the runtime validation behind the Literal.
+        BlestaEnvConfig("")  # pyright: ignore[reportArgumentType]
 
 
 # ---------------------------------------------------------------------------
@@ -240,7 +242,11 @@ def test_invalid_auth_method_raises(monkeypatch):
     monkeypatch.setenv("BLESTA_DEV_USER", "u")
     monkeypatch.setenv("BLESTA_DEV_KEY", "k")
     with pytest.raises(ValueError, match="auth_method must be one of"):
-        BlestaEnvConfig("dev", auth_method="digest")  # type: ignore[arg-type]
+        # Deliberately invalid: checks the runtime validation behind the Literal.
+        BlestaEnvConfig(
+            "dev",
+            auth_method="digest",  # pyright: ignore[reportArgumentType]
+        )
 
 
 def test_invalid_auth_method_from_env_var_raises(monkeypatch):

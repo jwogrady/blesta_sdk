@@ -13,7 +13,7 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 
-def add_parser(subparsers: argparse.Action) -> None:
+def add_parser(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
     """Register the ``call`` subcommand on *subparsers*.
 
     :param subparsers: Subparser action from the parent parser.

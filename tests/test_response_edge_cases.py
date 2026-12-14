@@ -118,6 +118,7 @@ class TestMalformedJson200:
         r = make_response(self.BODY, 200)
         err = r.errors()
         # The colon separates the prefix from the JSONDecodeError message.
+        assert err is not None
         parts = err["error"].split(":", 1)
         assert len(parts) == 2
         assert len(parts[1].strip()) > 0

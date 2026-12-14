@@ -7,7 +7,7 @@ independent of whether pydantic is available.
 from __future__ import annotations
 
 import os
-from typing import Any
+from typing import Any, Literal
 
 from blesta_sdk.core.client import BlestaRequest
 
@@ -54,7 +54,13 @@ def _build_client(**kwargs: Any) -> Any:
     :return: Configured client instance.
     """
     url, user, key = _creds_from_env()
-    auth_method = os.getenv("BLESTA_AUTH_METHOD", "basic").strip().lower()
+    # BlestaRequest treats anything other than "header" as basic auth; spell
+    # that out so the value has the Literal type BlestaRequest declares.
+    auth_method: Literal["basic", "header"] = (
+        "header"
+        if os.getenv("BLESTA_AUTH_METHOD", "basic").strip().lower() == "header"
+        else "basic"
+    )
     allow_http = os.getenv("BLESTA_ALLOW_HTTP", "").strip().lower() in {
         "1",
         "true",

@@ -4,6 +4,7 @@ import asyncio
 import json
 from unittest.mock import AsyncMock, Mock, patch
 
+import httpx
 import pytest
 
 from blesta_sdk import AsyncBlestaRequest
@@ -72,7 +73,8 @@ def test_async_get_last_request_none():
 
 @pytest.mark.parametrize(
     "method_name,http_method",
-    [("get", "get"), ("post", "post"), ("put", "put"), ("delete", "delete")],
+    # DELETE goes through client.request(): httpx's delete() takes no body.
+    [("get", "get"), ("post", "post"), ("put", "put"), ("delete", "request")],
 )
 async def test_async_http_methods(async_api, method_name, http_method):
     """Each HTTP method dispatches to the correct httpx client method."""
@@ -86,6 +88,29 @@ async def test_async_http_methods(async_api, method_name, http_method):
         response = await getattr(async_api, method_name)("clients", "getList")
     assert isinstance(response, BlestaResponse)
     assert response.status_code == 200
+
+
+async def test_async_delete_sends_body_over_real_transport():
+    """DELETE sends its args as a JSON body through a real httpx client.
+
+    httpx.AsyncClient.delete() accepts no body, so this goes through the
+    transport rather than mocking a client method.
+    """
+    seen: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        return httpx.Response(200, json={"response": {"ok": True}})
+
+    api = AsyncBlestaRequest("https://example.com/api", "u", "k")
+    api.client = httpx.AsyncClient(
+        transport=httpx.MockTransport(handler), auth=api.client.auth
+    )
+    response = await api.delete("clients", "delete", {"client_id": 7})
+
+    assert response.status_code == 200
+    assert seen[0].method == "DELETE"
+    assert json.loads(seen[0].content) == {"client_id": 7}
 
 
 async def test_async_get_passes_params(async_api):
@@ -867,7 +892,7 @@ async def test_async_call_heuristic_fallback(async_api):
     with (
         patch.object(
             async_api.client,
-            "delete",
+            "request",
             new_callable=AsyncMock,
             return_value=mock_response,
         ) as mock_delete,
@@ -1431,6 +1456,7 @@ async def test_async_report_series_no_csv_mutation(async_api):
     from blesta_sdk._response import BlestaResponse as BR
 
     original = BR(csv_text, 200)
+    assert original.csv_data is not None
     assert "_period" not in original.csv_data[0]
 
 
@@ -1807,6 +1833,7 @@ async def test_async_get_last_request_redacts_nested_args():
     ):
         await api.post("clients", "create", args)
     last = api.get_last_request()
+    assert last is not None
     assert last["args"] == {
         "name": "Alice",
         "auth": {"password": "***"},

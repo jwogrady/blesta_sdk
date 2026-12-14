@@ -9,7 +9,9 @@
         # python313 matches .python-version (3.13); the SDK supports >=3.9,
         # and CI covers the older versions.
         default = pkgs.mkShell {
-          packages = [ pkgs.python313 pkgs.uv pkgs.just pkgs.git ];
+          # nodejs runs pyright (`just check`); without node in PATH the pyright
+          # wheel downloads one through nodeenv on first run.
+          packages = [ pkgs.python313 pkgs.uv pkgs.just pkgs.git pkgs.nodejs ];
           shellHook = ''
             export UV_PYTHON="${pkgs.python313}/bin/python3"
             export UV_PYTHON_DOWNLOADS=never

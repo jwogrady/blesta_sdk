@@ -10,13 +10,14 @@ import json
 import logging
 import os
 import sys
+from typing import NoReturn
 
 from blesta_sdk.core.client import BlestaRequest
 
 logger = logging.getLogger(__name__)
 
 
-def _json_error(message: str) -> None:
+def _json_error(message: str) -> NoReturn:
     """Print a JSON error object and exit with code 1."""
     print(json.dumps({"error": message}, indent=4))
     sys.exit(1)
@@ -83,7 +84,7 @@ def cli():
         user = os.getenv("BLESTA_API_USER")
         key = os.getenv("BLESTA_API_KEY")
 
-        if not all([url, user, key]):
+        if not url or not user or not key:
             _json_error(
                 "Missing API credentials."
                 " Set BLESTA_API_URL, BLESTA_API_USER, and BLESTA_API_KEY."

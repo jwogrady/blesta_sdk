@@ -71,7 +71,7 @@ class BlestaEnvConfig:
                 f"auth_method must be one of {_VALID_AUTH_METHODS!r},"
                 f" got {resolved_auth!r}"
             )
-        self._auth_method: _AuthMethodLiteral = resolved_auth  # type: ignore[assignment]
+        self._auth_method: _AuthMethodLiteral = resolved_auth
 
         missing: list[str] = []
         if not self._url:

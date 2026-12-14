@@ -15,7 +15,7 @@ logger = logging.getLogger(__name__)
 _FORMATS = ("json", "jsonl", "csv")
 
 
-def add_parser(subparsers: argparse.Action) -> None:
+def add_parser(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
     """Register the ``extract`` subcommand on *subparsers*.
 
     :param subparsers: Subparser action from the parent parser.

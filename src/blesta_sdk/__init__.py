@@ -1,5 +1,7 @@
 """Python SDK and CLI for the Blesta billing platform REST API."""
 
+from typing import TYPE_CHECKING
+
 from blesta_sdk.core.cli_client import BlestaCLIRequest
 from blesta_sdk.core.client import BlestaRequest
 from blesta_sdk.core.config import BlestaEnvConfig
@@ -14,6 +16,11 @@ from blesta_sdk.core.errors import (
 )
 from blesta_sdk.core.response import BlestaResponse
 from blesta_sdk.discovery.registry import BlestaDiscovery, MethodSpec
+
+if TYPE_CHECKING:
+    # Resolved lazily by __getattr__ below so httpx stays optional at runtime;
+    # this import only tells type checkers what the name is.
+    from blesta_sdk.core.async_client import AsyncBlestaRequest
 
 __all__ = [
     "AsyncBlestaRequest",

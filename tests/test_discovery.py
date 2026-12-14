@@ -530,7 +530,8 @@ def test_method_spec_is_frozen():
         description="test",
     )
     with pytest.raises(AttributeError):
-        spec.model = "Z"  # type: ignore[misc]
+        # Deliberate write to a frozen dataclass: checks that it raises.
+        spec.model = "Z"  # pyright: ignore[reportAttributeAccessIssue]
 
 
 # ---------------------------------------------------------------------------

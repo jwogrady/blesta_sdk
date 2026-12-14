@@ -76,6 +76,7 @@ dev = [
     "ruff>=0.15.4",
     "beautifulsoup4>=4.12",
     "lxml>=5.0",
+    "pyright>=1.1.414",
 ]
 
 [tool.pytest.ini_options]
@@ -100,3 +101,11 @@ select = ["E", "F", "W", "I", "UP", "B", "SIM"]
 [tool.uv]
 index-url = "https://pypi.org/simple/"
 publish-url = "https://upload.pypi.org/legacy/"
+
+[tool.pyright]
+include = ["src", "tools", "tests"]
+pythonVersion = "3.9"
+typeCheckingMode = "standard"
+# Only rule-scoped `# pyright: ignore[rule]` comments suppress anything; a bare
+# `# type: ignore` would silence every diagnostic on its line.
+enableTypeIgnoreComments = false

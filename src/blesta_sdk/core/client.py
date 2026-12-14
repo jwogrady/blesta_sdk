@@ -9,7 +9,7 @@ from __future__ import annotations
 import logging
 import time
 from collections.abc import Iterator
-from typing import Any, Literal
+from typing import Any, Literal, cast
 
 import requests
 from requests.adapters import HTTPAdapter
@@ -27,6 +27,7 @@ logger = logging.getLogger(__name__)
 DEFAULT_TIMEOUT = 30
 
 _IDEMPOTENT_METHODS = frozenset({"GET", "DELETE"})
+_HttpAction = Literal["GET", "POST", "PUT", "DELETE"]
 
 
 class BlestaRequest:
@@ -483,9 +484,9 @@ class BlestaRequest:
         results: dict[str, list[Any]] = {}
         for target in targets:
             if len(target) == 3:
-                model, method, args = target  # type: ignore[misc]
+                model, method, args = target
             else:
-                model, method = target  # type: ignore[misc]
+                model, method = target
                 args = None
             key = f"{model}.{method}"
             results[key] = self.get_all(model, method, args)
@@ -637,7 +638,9 @@ class BlestaRequest:
                         " determined from schema or method name prefix. Pass"
                         " action= explicitly."
                     )
-        return self.submit(model, method, args, action)  # type: ignore[arg-type]
+        # submit() rejects anything outside its Literal with ValueError, so an
+        # explicit action string is checked there rather than duplicated here.
+        return self.submit(model, method, args, cast(_HttpAction, action))
 
     def call_all(
         self,

@@ -19,6 +19,12 @@ Requires ``pip install blesta_sdk[mcp]``.
 from __future__ import annotations
 
 import logging
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    # mcp is the optional [mcp] extra (Python >= 3.10 only), which `just setup`
+    # does not install, so pyright cannot resolve it in the dev or CI venv.
+    from mcp.server.fastmcp import FastMCP  # pyright: ignore[reportMissingImports]
 
 logger = logging.getLogger(__name__)
 
@@ -42,14 +48,15 @@ For mutating operations, verify the method spec and confirm the action.
 """
 
 
-def _build_server() -> object:
+def _build_server() -> FastMCP:
     """Build and configure the MCP server instance.
 
     :return: Configured :class:`mcp.server.fastmcp.FastMCP` instance.
     :raises ImportError: If the ``mcp`` package is not installed.
     """
     try:
-        from mcp.server.fastmcp import FastMCP  # type: ignore[import-untyped]
+        # Optional extra, not installed by `just setup` (see TYPE_CHECKING above).
+        from mcp.server.fastmcp import FastMCP  # pyright: ignore[reportMissingImports]
     except ImportError as err:
         raise ImportError(
             "blesta-mcp requires the mcp package. "

@@ -6,7 +6,7 @@ import json
 import logging
 import os
 import sys
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, NoReturn
 
 if TYPE_CHECKING:
     from blesta_sdk.core.client import BlestaRequest
@@ -74,7 +74,7 @@ def _build_cli_client() -> BlestaRequest:
     url = os.getenv("BLESTA_API_URL")
     user = os.getenv("BLESTA_API_USER")
     key = os.getenv("BLESTA_API_KEY")
-    if not all([url, user, key]):
+    if not url or not user or not key:
         print_error(
             "Missing API credentials."
             " Set BLESTA_API_URL, BLESTA_API_USER, and BLESTA_API_KEY."
@@ -86,11 +86,11 @@ def _build_cli_client() -> BlestaRequest:
             " must be 'basic' or 'header'."
         )
     allow_http = os.getenv("BLESTA_ALLOW_HTTP", "").strip().lower() in _TRUTHY_ENV
-    return BlestaRequest(  # type: ignore[arg-type]
+    return BlestaRequest(
         url,
         user,
         key,
-        auth_method=auth_method,  # type: ignore[arg-type]
+        auth_method=auth_method,
         allow_http=allow_http,
     )
 
@@ -139,7 +139,7 @@ def print_csv(rows: list[dict[str, Any]]) -> None:
     print(buf.getvalue(), end="")
 
 
-def print_error(message: str, *, exit_code: int = 1) -> None:
+def print_error(message: str, *, exit_code: int = 1) -> NoReturn:
     """Print a JSON error object to stdout and exit.
 
     :param message: Error description.
