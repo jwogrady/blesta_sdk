@@ -517,6 +517,17 @@ def test_discover_models(capsys):
     assert len(models) > 0
 
 
+def test_discover_models_describe(capsys):
+    from blesta_sdk.cli.app import _build_parser
+    from blesta_sdk.cli.commands import discover
+
+    args = _build_parser().parse_args(["discover", "models", "--describe"])
+    discover.run(args)
+    models = {m["model"]: m for m in json.loads(capsys.readouterr().out)}
+    assert models["Accounts"]["source"] == "core"
+    assert models["Accounts"]["description"].startswith("Accounts contain")
+
+
 def test_discover_methods(capsys):
     from blesta_sdk.cli.app import _build_parser
     from blesta_sdk.cli.commands import discover

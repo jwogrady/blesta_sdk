@@ -61,7 +61,7 @@ def _models_handler() -> str:
 
 
 def _model_handler(model: str) -> str:
-    """Return method names for a specific model.
+    """Return the description and method names for a specific model.
 
     :param model: Model name.
     :return: JSON-serialised list of method names.
@@ -72,7 +72,13 @@ def _model_handler(model: str) -> str:
 
     disco = _get_discovery()
     try:
-        return json.dumps({"model": model, "methods": disco.list_methods(model)})
+        return json.dumps(
+            {
+                "model": model,
+                "description": disco.get_model_description(model),
+                "methods": disco.list_methods(model),
+            }
+        )
     except KeyError:
         return json.dumps({"error": f"Model {model!r} not found"})
 

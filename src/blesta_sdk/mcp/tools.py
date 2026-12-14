@@ -180,15 +180,19 @@ def _get_report_series_handler(
         return json.dumps({"ok": False, "error": str(exc)})
 
 
-def _list_models_handler(source: str | None = None) -> str:
+def _list_models_handler(source: str | None = None, describe: bool = False) -> str:
     """List all available API model names.
 
     :param source: Filter by ``"core"`` or ``"plugin"``; ``None`` for all.
-    :return: JSON-serialised list of model names.
+    :param describe: When ``True``, each entry is a
+        ``{"model", "source", "description"}`` object instead of a name.
+    :return: JSON-serialised list of model names or descriptions.
     """
     from blesta_sdk.discovery.registry import _get_discovery
 
     disco = _get_discovery()
+    if describe:
+        return json.dumps({"ok": True, "models": disco.describe_models(source)})
     models = disco.list_models(source=source)
     return json.dumps({"ok": True, "models": models})
 
@@ -301,7 +305,8 @@ TOOL_REGISTRY: list[tuple[str, Any, str]] = [
     (
         "blesta_list_models",
         _list_models_handler,
-        "List all available Blesta API models from the bundled schema.",
+        "List all available Blesta API models from the bundled schema. "
+        "Pass describe=true to get each model's source and description.",
     ),
     (
         "blesta_list_methods",

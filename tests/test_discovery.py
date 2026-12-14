@@ -22,6 +22,7 @@ CORE_SCHEMA = {
     },
     "models": {
         "Clients": {
+            "description": "Client management",
             "methods": {
                 "getList": {
                     "category": "api",
@@ -290,6 +291,20 @@ def test_capabilities_report_markdown(disco):
     assert "`create`" in report
     # Internal methods should not appear
     assert "validateCreation" not in report
+
+
+def test_capabilities_report_markdown_shows_model_description(disco):
+    report = disco.generate_capabilities_report(output_format="markdown")
+    assert "## Clients\n\nClient management\n" in report
+    # A model without a description gets no blank paragraph.
+    assert "## Invoices\n\n- `" in report
+
+
+def test_capabilities_report_json_includes_description(disco):
+    entries = json.loads(disco.generate_capabilities_report(output_format="json"))
+    by_model = {e["model"]: e for e in entries}
+    assert by_model["Clients"]["description"] == "Client management"
+    assert by_model["Invoices"]["description"] == ""
 
 
 def test_capabilities_report_no_version_line_without_metadata(disco):
@@ -879,3 +894,58 @@ class TestModelNameLookup:
         assert bundled.resolve_http_method("nosuchmodel", "getList", "X") == "X"
         with pytest.raises(KeyError, match="nosuchmodel"):
             bundled.list_methods("nosuchmodel")
+
+
+# ---------------------------------------------------------------------------
+# Model descriptions (#151)
+# ---------------------------------------------------------------------------
+
+
+def test_describe_models(disco):
+    assert disco.describe_models() == [
+        {"model": "Clients", "source": "core", "description": "Client management"},
+        {"model": "Invoices", "source": "core", "description": ""},
+        {"model": "cms.cms_pages", "source": "plugin", "description": ""},
+    ]
+
+
+def test_describe_models_filters_by_source(disco):
+    assert [m["model"] for m in disco.describe_models("plugin")] == ["cms.cms_pages"]
+
+
+def test_get_model_description(disco):
+    assert disco.get_model_description("Clients") == "Client management"
+    assert disco.get_model_description("Invoices") == ""
+
+
+def test_get_model_description_unknown(disco):
+    with pytest.raises(KeyError, match="Nope"):
+        disco.get_model_description("Nope")
+
+
+class TestBundledModelDescriptions:
+    """The shipped schemas carry the class docblock text from Blesta 6.0.6."""
+
+    @pytest.fixture(scope="class")
+    def bundled(self):
+        return BlestaDiscovery()
+
+    def test_core_model_description(self, bundled):
+        assert bundled.get_model_description("Accounts").startswith(
+            "Accounts contain both ACH and Credit Card account information."
+        )
+
+    def test_plugin_model_description(self, bundled):
+        assert bundled.get_model_description(SUPPORT_TICKETS) == (
+            "SupportManagerTickets model"
+        )
+
+    def test_description_lookup_ignores_case(self, bundled):
+        assert bundled.get_model_description("accounts") == (
+            bundled.get_model_description("Accounts")
+        )
+
+    def test_every_model_has_the_key(self, bundled):
+        described = bundled.describe_models()
+        assert len(described) == len(bundled.list_models())
+        assert all(isinstance(m["description"], str) for m in described)

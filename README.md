@@ -487,6 +487,7 @@ disco = BlestaDiscovery()
 disco.list_models()                      # all models
 disco.list_models(source="core")         # core models only
 disco.list_models(source="plugin")       # plugin models only
+disco.describe_models()                  # [{"model", "source", "description"}, ...]
 
 # List methods for a model
 disco.list_methods("Clients")            # ["create", "delete", "edit", ...]
@@ -735,7 +736,7 @@ Generate API credentials in Blesta under Settings > System > API Access.
 blesta call   <model> <method> [--action GET|POST|PUT|DELETE] [--param key=value ...]
 blesta extract <model> <method> [--param key=value ...] [--format json|jsonl|csv]
 blesta report  <type> --start YYYY-MM-DD --end YYYY-MM-DD [--param key=value ...]
-blesta discover models|methods <model>|spec <model> <method>
+blesta discover models [--describe]|methods <model>|spec <model> <method>
 ```
 
 ### Legacy mode (still supported)
@@ -813,7 +814,7 @@ Or register it in your MCP client configuration (e.g. Claude Desktop / Claude Co
 | `blesta_count` | Fetch a record count |
 | `blesta_get_report` | Fetch a Blesta report (CSV or JSON) |
 | `blesta_get_report_series` | Fetch monthly reports across a date range |
-| `blesta_list_models` | List all available API models |
+| `blesta_list_models` | List all available API models (`describe=true` adds descriptions) |
 | `blesta_list_methods` | List methods for a model |
 | `blesta_get_method_spec` | Get full spec for a model/method pair |
 | `blesta_capabilities_report` | Generate a full API capabilities report |
@@ -825,7 +826,7 @@ Or register it in your MCP client configuration (e.g. Claude Desktop / Claude Co
 | `blesta://schema/core` | Raw core API schema JSON |
 | `blesta://schema/plugin` | Raw plugin schema JSON |
 | `blesta://models` | All available model names |
-| `blesta://models/{model}` | Methods for a specific model |
+| `blesta://models/{model}` | Description and methods for a specific model |
 | `blesta://models/{model}/methods/{method}` | Full spec for a model/method |
 | `blesta://capabilities/markdown` | API capabilities report (Markdown) |
 | `blesta://capabilities/json` | API capabilities report (JSON) |
@@ -905,6 +906,8 @@ Raises `ValueError` if `env` is not recognized, or if any credential cannot be r
 | Method | Description |
 |---|---|
 | `list_models(source=None)` | List all model names (filterable by `"core"` or `"plugin"`) |
+| `describe_models(source=None)` | List models with their source and description |
+| `get_model_description(model)` | Get a model's description (the class docblock text) |
 | `list_methods(model)` | List method names for a model |
 | `get_method_spec(model, method)` | Get full `MethodSpec` dataclass for a method |
 | `resolve_http_method(model, method, default="POST")` | Resolve HTTP method from schema |

@@ -22,6 +22,7 @@ from tools.extract_plugin_schema import (
     _detect_pagination,
     build_plugin_schema,
     fetch_with_delay,
+    parse_class_description,
     parse_php_file,
 )
 
@@ -1118,3 +1119,52 @@ class TestSupportManagerCoverage:
         # reply_types' values are one docblock line, so they parse as one
         # malformed field; getReplyTypes() is the reliable source.
         assert _field_names(_param(tickets["get"], "reply_types")) == ['"reply",']
+
+
+# ---------------------------------------------------------------------------
+# Class descriptions (#151)
+# ---------------------------------------------------------------------------
+
+
+class TestParseClassDescription:
+    def test_summary_and_long_description_before_tags(self):
+        source = (
+            "<?php\n/**\n * Accounts contain ACH and card details.\n *\n"
+            " * Some accounts are stored off-site.\n *\n * @package blesta\n"
+            " */\nclass Accounts extends AppModel {}\n"
+        )
+        assert parse_class_description(source) == (
+            "Accounts contain ACH and card details. "
+            "Some accounts are stored off-site."
+        )
+
+    def test_attribute_between_docblock_and_class(self):
+        source = "<?php\n/**\n * Pages\n */\n#[Attr]\nfinal class Pages {}\n"
+        assert parse_class_description(source) == "Pages"
+
+    def test_file_header_separated_by_code_is_not_the_class_docblock(self):
+        # As in feed_reader_feeds.php: the only docblock belongs to a
+        # require_once line, not the class.
+        source = (
+            "<?php\n/**\n * Feed reader\n */\nrequire_once 'x.php';\n\n"
+            "class FeedReaderFeeds extends FeedReaderModel {}\n"
+        )
+        assert parse_class_description(source) == ""
+
+    def test_no_docblock(self):
+        assert parse_class_description("<?php\nclass Foo {}\n") == ""
+
+    def test_method_docblock_is_not_taken(self):
+        source = (
+            "<?php\nclass Foo\n{\n    /**\n     * Gets\n     */\n"
+            "    public function get() {}\n}\n"
+        )
+        assert parse_class_description(source) == ""
+
+    def test_github_builder_records_description(self):
+        source = (
+            "<?php\n/**\n * Pages model\n */\n" + PLUGIN_PHP_SOURCE.split("<?php", 1)[1]
+        )
+        schema = build_plugin_schema(lambda url: source)
+        for model in schema["models"].values():
+            assert model["description"] == "Pages model"

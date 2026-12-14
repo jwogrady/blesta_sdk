@@ -81,6 +81,17 @@ _METHOD_PATTERN = re.compile(
     re.DOTALL,
 )
 
+# The docblock immediately before a class declaration. As with methods, the
+# body must not contain "*/", so the file header comment is never taken for
+# the class docblock, and PHP attributes may sit between the two.
+_CLASS_DOCBLOCK_PATTERN = re.compile(
+    r"/\*\*((?:(?!\*/).)*)\*/\s*"
+    r"(?:#\[[^\]]*\]\s*)*"
+    r"(?:(?:final|abstract|readonly)\s+)*"
+    r"class\s+\w+",
+    re.DOTALL,
+)
+
 
 # ---------------------------------------------------------------------------
 # Pure parsing functions (no I/O, testable with fixture strings)
@@ -104,6 +115,21 @@ def parse_php_file(source: str) -> dict[str, Any]:
         except Exception:
             logger.warning("Failed to parse method %s", method_name, exc_info=True)
     return methods
+
+
+def parse_class_description(source: str) -> str:
+    """Return the description from the class docblock of a PHP model file.
+
+    The description is the docblock text before its first ``@`` tag (the
+    phpDoc summary and any long description), joined into one line.
+
+    :param source: Raw PHP source code.
+    :return: The class description, or ``""`` if the class has no docblock.
+    """
+    match = _CLASS_DOCBLOCK_PATTERN.search(source)
+    if match is None:
+        return ""
+    return _parse_docblock(match.group(1))["summary"]
 
 
 def _extract_methods(
@@ -562,6 +588,7 @@ def build_plugin_schema(fetch_fn: Any) -> dict[str, Any]:
                 methods = parse_php_file(php_source)
                 if methods:
                     model_entry: dict[str, Any] = {
+                        "description": parse_class_description(php_source),
                         "methods": methods,
                         "source": source_url,
                     }
@@ -618,7 +645,11 @@ def build_plugin_schema_from_release(root: Path) -> dict[str, Any]:
                 )
             else:
                 source = f"plugins/{plugin_name}/models/{php_file.name}"
-            model_entry: dict[str, Any] = {"methods": methods, "source": source}
+            model_entry: dict[str, Any] = {
+                "description": parse_class_description(php_source),
+                "methods": methods,
+                "source": source,
+            }
             pagination = _detect_pagination(methods)
             if pagination:
                 model_entry["pagination"] = pagination
