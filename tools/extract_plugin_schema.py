@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# SPDX-FileCopyrightText: 2026 John O'Grady
 """Extract a structured JSON schema from Blesta plugin PHP source.
 
 Parses phpDoc-annotated PHP model files to produce a machine-readable catalog

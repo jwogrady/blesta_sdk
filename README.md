@@ -952,12 +952,10 @@ To use the kit with Claude Code, copy or symlink its folder into your skills dir
 
 ## Contributing
 
-1. Fork the repository
-2. Create a feature branch: `git checkout -b feature/your-feature`
-3. Run tests: `uv run pytest -v -m "not integration"`
-4. Run linting: `uv run ruff check src/ tests/ tools/`
-5. Submit a pull request with a [Conventional Commits](https://www.conventionalcommits.org/) title (e.g. `feat: add X`, `fix(cli): handle Y`). PRs are squash-merged, and [release-please](https://github.com/googleapis/release-please) uses those titles to pick the next version and write the changelog. Don't bump the version or edit `CHANGELOG.md` release entries yourself.
+See [CONTRIBUTING.md](https://github.com/jwogrady/blesta_sdk/blob/main/CONTRIBUTING.md). Outside contributions need a signed contributor licence agreement, which isn't published yet.
 
 ## License
 
-[MIT](https://github.com/jwogrady/blesta_sdk/blob/main/LICENSE)
+[GNU AGPL-3.0-only](https://github.com/jwogrady/blesta_sdk/blob/main/LICENSE), from 0.9.0. Releases up to and including 0.8.2 remain MIT-licensed as published.
+
+You may use, adapt and host it, including for your own clients. If you run a modified version as a network service, you must publish your changes. A company that wants to keep its changes closed can buy a commercial licence from Status26 (dual licensing).

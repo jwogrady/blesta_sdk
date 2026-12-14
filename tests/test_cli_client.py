@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# SPDX-FileCopyrightText: 2026 John O'Grady
 """Tests for BlestaCLIRequest, the PHP CLI transport (locally or over SSH).
 
 A fake ``php`` (a Python script) stands in for Blesta's ``index.php`` and

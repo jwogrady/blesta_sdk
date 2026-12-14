@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# SPDX-FileCopyrightText: 2026 John O'Grady
 """Async HTTP client for the Blesta REST API.
 
 This module is not part of the public API. Import

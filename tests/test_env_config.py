@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# SPDX-FileCopyrightText: 2026 John O'Grady
 """Tests for BlestaEnvConfig (#14)."""
 
 from __future__ import annotations

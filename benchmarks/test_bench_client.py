@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# SPDX-FileCopyrightText: 2026 John O'Grady
 """Benchmarks for BlestaRequest — mocked network, measures SDK overhead.
 
 Isolates the Python-side cost of URL construction, auth setup,

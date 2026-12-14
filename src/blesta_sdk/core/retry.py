@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# SPDX-FileCopyrightText: 2026 John O'Grady
 """Retry helpers shared by the sync and async clients."""
 
 from __future__ import annotations

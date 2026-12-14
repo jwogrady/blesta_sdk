@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# SPDX-FileCopyrightText: 2026 John O'Grady
 """Response parsing for the Blesta SDK.
 
 This module is not part of the public API. Import

@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# SPDX-FileCopyrightText: 2026 John O'Grady
 """Tests for blesta_sdk.cli command handlers and formatters."""
 
 from __future__ import annotations

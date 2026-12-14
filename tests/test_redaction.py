@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# SPDX-FileCopyrightText: 2026 John O'Grady
 """Tests for the shared redaction helper (_redaction.py, issues #35, #53)."""
 
 from __future__ import annotations

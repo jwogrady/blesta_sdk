@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# SPDX-FileCopyrightText: 2026 John O'Grady
 """MCP tool registrations for the Blesta SDK server.
 
 All tool handlers are thin adapters over :mod:`blesta_sdk.core` and

@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# SPDX-FileCopyrightText: 2026 John O'Grady
 """Extract a structured JSON schema of the Blesta core API models.
 
 Produces a machine-readable catalog of all API models, methods, parameters,

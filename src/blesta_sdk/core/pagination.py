@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# SPDX-FileCopyrightText: 2026 John O'Grady
 """Shared pagination control-flow for sync and async clients.
 
 This module is not part of the public API. Both :class:`BlestaRequest`

@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# SPDX-FileCopyrightText: 2026 John O'Grady
 """Main entry point for the ``blesta`` CLI command.
 
 Supports both the original flag-style syntax::
