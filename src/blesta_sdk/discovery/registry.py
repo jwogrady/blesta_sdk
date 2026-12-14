@@ -59,6 +59,20 @@ _PUT_PREFIXES = ("edit", "update", "set")
 _DELETE_PREFIXES = ("delete", "remove", "unset", "cancel")
 
 
+def _model_lookup_key(model: str) -> str:
+    """Fold a model name to the form used for case-insensitive lookup.
+
+    Callers write core models the way the API URL does (``clients``,
+    ``report_manager``) while the schema keys them by class name
+    (``Clients``, ``ReportManager``). Lowercasing and dropping underscores
+    maps both spellings to the same key.
+
+    :param model: Model name as passed by the caller.
+    :return: The folded lookup key.
+    """
+    return model.lower().replace("_", "")
+
+
 def _infer_http_method(method: str) -> str | None:
     """Infer the HTTP method from a Blesta API method name.
 
@@ -130,6 +144,7 @@ class BlestaDiscovery:
         self._registry: dict[str, dict[str, Any]] | None = None
         self._source_map: dict[str, str] | None = None
         self._pagination_map: dict[str, dict[str, str]] | None = None
+        self._folded_names: dict[str, str] = {}
         self._metadata: dict[str, dict[str, Any]] = {}
         self._loaded = False
         self._load_lock = threading.Lock()
@@ -252,9 +267,24 @@ class BlestaDiscovery:
                 continue
             self._registry[model_name] = model_data
             self._source_map[model_name] = source
+            self._folded_names[_model_lookup_key(model_name)] = model_name
             pagination = model_data.get("pagination")
             if pagination:
                 self._pagination_map[model_name] = pagination
+
+    def _schema_key(self, model: str) -> str:
+        """Return the schema key for *model*, matched case-insensitively.
+
+        An exact key wins; otherwise ``clients`` finds ``Clients`` and
+        ``report_manager`` finds ``ReportManager``. A name that matches
+        nothing is returned unchanged, so lookups miss as before.
+
+        :param model: Model name as passed by the caller.
+        :return: The registry key, or *model* if there is none.
+        """
+        if self._registry is not None and model in self._registry:
+            return model
+        return self._folded_names.get(_model_lookup_key(model), model)
 
     def get_schema_metadata(self, source: str = "core") -> dict[str, Any]:
         """Return the ``metadata`` block of a loaded schema.
@@ -300,6 +330,7 @@ class BlestaDiscovery:
                 "BlestaDiscovery: schema data unavailable after load attempt"
             )
 
+        model = self._schema_key(model)
         model_data = self._registry.get(model)
         if model_data is None:
             raise KeyError(f"Model {model!r} not found in schema")
@@ -319,6 +350,7 @@ class BlestaDiscovery:
                 "BlestaDiscovery: schema data unavailable after load attempt"
             )
 
+        model = self._schema_key(model)
         model_data = self._registry.get(model)
         if model_data is None:
             raise KeyError(f"Model {model!r} not found in schema")
@@ -360,6 +392,7 @@ class BlestaDiscovery:
                 "BlestaDiscovery: schema data unavailable after load attempt"
             )
 
+        model = self._schema_key(model)
         model_data = self._registry.get(model)
         if model_data is None:
             return default
@@ -385,6 +418,7 @@ class BlestaDiscovery:
                 "BlestaDiscovery: schema data unavailable after load attempt"
             )
 
+        model = self._schema_key(model)
         pagination = self._pagination_map.get(model)
         if pagination is None:
             return None
