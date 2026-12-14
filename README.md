@@ -488,6 +488,11 @@ disco.get_schema_metadata("plugin")["plugin_versions"]    # {"order": "3.1.9", .
 disco.generate_ai_index("blesta_api_index.jsonl")
 ```
 
+Plugin models use the `plugin.model` key, the same dot notation as the API URL
+(`support_manager.support_manager_tickets`). Support Manager's ticket surface,
+and what its API does not document, is in
+[docs/reference/support-manager.md](docs/reference/support-manager.md).
+
 ## Async Client
 
 Install with `pip install blesta_sdk[async]` (requires `httpx`).
