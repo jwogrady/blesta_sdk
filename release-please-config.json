@@ -3,7 +3,7 @@
   "release-type": "python",
   "include-v-in-tag": true,
   "include-component-in-tag": false,
-  "bootstrap-sha": "0c8fdefc5d85534f78913535f0fbb19eda7bdef4",
+  "bootstrap-sha": "2b14fe9df0254e82a3683f0eb7959b0f593de8a0",
   "bump-minor-pre-major": true,
   "bump-patch-for-minor-pre-major": false,
   "changelog-sections": [
