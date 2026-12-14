@@ -41,5 +41,7 @@ repo follows and how each is applied.
 
 **Explanation**
 
+- [explanation/scope.md](explanation/scope.md) — the SDK's boundary: generic
+  Blesta access, no consumer business meaning, and the audit that checks it.
 - [explanation/migration-idempotency.md](explanation/migration-idempotency.md)
   — why and how migrations stay safe to restart (was `docs/migration.md`).
