@@ -985,3 +985,134 @@ class Foo extends AppModel
         # Handles missing close paren gracefully
         result = _extract_balanced_parens("(abc", 0)
         assert result == "abc"
+
+
+# ---------------------------------------------------------------------------
+# Support Manager ticket surface (issue #108)
+# ---------------------------------------------------------------------------
+
+TICKETS_MODEL = "support_manager.support_manager_tickets"
+
+SUPPORT_MANAGER_MODELS = [
+    "support_manager.support_manager_ai_response_analyses",
+    "support_manager.support_manager_ai_tool_analyses",
+    "support_manager.support_manager_ai_tool_uses",
+    "support_manager.support_manager_departments",
+    "support_manager.support_manager_kb_articles",
+    "support_manager.support_manager_kb_categories",
+    "support_manager.support_manager_responses",
+    "support_manager.support_manager_settings",
+    "support_manager.support_manager_staff",
+    TICKETS_MODEL,
+]
+
+
+def _param(method, name):
+    """Return the named parameter of a schema method, or None."""
+    return next((p for p in method["params"] if p["name"] == name), None)
+
+
+def _field_names(param):
+    """Return the documented sub-field names of an array parameter."""
+    return [f["name"] for f in (param or {}).get("fields", [])]
+
+
+class TestSupportManagerCoverage:
+    """Support Manager must stay discoverable for ticket extraction.
+
+    Model keys are the API path segments: a request goes to
+    ``/support_manager.support_manager_tickets/getList.json``. The gaps these
+    tests pin are recorded in ``docs/reference/support-manager.md``.
+    """
+
+    @pytest.fixture(scope="class")
+    def schema(self):
+        with open(PLUGIN_SCHEMA_PATH) as f:
+            return json.load(f)
+
+    @pytest.fixture(scope="class")
+    def tickets(self, schema):
+        return schema["models"][TICKETS_MODEL]["methods"]
+
+    def test_exactly_the_expected_models(self, schema):
+        found = sorted(k for k in schema["models"] if k.startswith("support_manager."))
+        assert found == SUPPORT_MANAGER_MODELS
+
+    @pytest.mark.parametrize("model_key", SUPPORT_MANAGER_MODELS)
+    def test_provenance_recorded(self, schema, model_key):
+        model = schema["models"][model_key]
+        assert model["methods"], f"{model_key} has no methods"
+        basename = model_key.split(".", 1)[1]
+        assert model["source"] == f"plugins/support_manager/models/{basename}.php"
+
+    def test_ticket_read_surface(self, tickets):
+        for name in ("get", "getList", "getListCount", "getTicketByCode"):
+            assert name in tickets, f"{TICKETS_MODEL}.{name} missing"
+            assert tickets[name]["http_method"] == "GET"
+            assert tickets[name]["category"] == "api"
+            assert tickets[name]["signature"]
+            assert tickets[name]["return_type"]
+
+    def test_ticket_client_filtering(self, tickets):
+        # The consumer requirement: tickets for one Blesta client.
+        for name in ("getList", "getListCount", "getStatusCount"):
+            client_id = _param(tickets[name], "client_id")
+            assert client_id is not None, f"{name} has no client_id parameter"
+            assert client_id["type"] == "int"
+            assert client_id["required"] is False
+
+    def test_ticket_pagination_pair(self, schema):
+        pagination = schema["models"][TICKETS_MODEL]["pagination"]
+        assert pagination["getList"] == "getListCount"
+
+    def test_ticket_status_department_and_date_metadata(self, tickets):
+        status = _param(tickets["getList"], "status")
+        assert status is not None and status["required"] is True
+        filters = _field_names(_param(tickets["getList"], "filters"))
+        for field in ("department_id", "priority", "last_reply", "assigned_staff"):
+            assert field in filters, f"getList filters lost {field}"
+        for name in ("getStatuses", "getPriorities", "getReplyTypes"):
+            assert name in tickets
+
+    def test_ticket_history_is_reachable(self, tickets):
+        # Replies, notes and logs are the ticket history; they arrive through
+        # get/getList rather than a separate replies model.
+        for name in ("get", "getList"):
+            assert _param(tickets[name], "get_replies") is not None
+            assert _param(tickets[name], "reply_types") is not None
+
+    def test_ticket_service_linkage_where_upstream_exposes_it(self, tickets):
+        for name in ("add", "edit"):
+            assert "service_id" in _field_names(
+                _param(tickets[name], "vars")
+            ), f"{name} no longer documents the service_id var"
+        assert "validateClientService" in tickets
+
+    def test_documented_gaps_still_hold(self, tickets):
+        """Guards the gaps recorded in docs/reference/support-manager.md.
+
+        These assert an absence upstream, so they go red when Blesta starts
+        documenting the surface. Then the doc is wrong, not the schema: update
+        both together.
+        """
+        filters = _field_names(_param(tickets["getList"], "filters"))
+        assert "service_id" not in filters, (
+            "upstream now documents a service_id ticket filter; "
+            "update docs/reference/support-manager.md"
+        )
+        takes_service = [
+            name
+            for name, method in tickets.items()
+            if method["category"] == "api" and _param(method, "service_id")
+        ]
+        assert takes_service == [], (
+            "upstream now exposes an API method taking service_id; "
+            "update docs/reference/support-manager.md"
+        )
+        # The ticket object has no documented field list.
+        assert tickets["get"]["return_type"] == "mixed"
+        assert "return_fields" not in tickets["get"]
+        assert "return_fields" not in tickets["getList"]
+        # reply_types' values are one docblock line, so they parse as one
+        # malformed field; getReplyTypes() is the reliable source.
+        assert _field_names(_param(tickets["get"], "reply_types")) == ['"reply",']
