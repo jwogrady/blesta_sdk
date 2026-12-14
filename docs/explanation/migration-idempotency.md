@@ -79,7 +79,7 @@ is lost:
 ```python
 api.post("clients", "create", {
     "first_name": "Alice",
-    "custom_fields[source_id]": "prime_12345",
+    "custom_fields[source_id]": "legacy_12345",
 })
 ```
 

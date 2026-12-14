@@ -119,9 +119,50 @@ def test_all_required_prompts_registered():
         "blesta_plan_migration",
         "blesta_reconcile_invoices",
         "blesta_extract_customer_snapshot",
+        "blesta_map_to_target_system",
         "blesta_map_to_prime_account",
     }
     assert expected <= names
+
+
+def _prompt_entry(name):
+    from blesta_sdk.mcp.prompts import PROMPT_REGISTRY
+
+    matches = [entry for entry in PROMPT_REGISTRY if entry[0] == name]
+    assert len(matches) == 1, f"{name} registered {len(matches)} times"
+    return matches[0]
+
+
+def test_map_to_target_system_prompt_registered():
+    from blesta_sdk.mcp.prompts import MAP_TO_TARGET_SYSTEM_PROMPT
+
+    _, template, description = _prompt_entry("blesta_map_to_target_system")
+    assert template == MAP_TO_TARGET_SYSTEM_PROMPT
+    assert "deprecated" not in description.lower()
+
+
+def test_map_to_prime_account_is_deprecated_alias():
+    """The old prompt name stays registered until 1.0 with the same text."""
+    _, new_template, _ = _prompt_entry("blesta_map_to_target_system")
+    _, old_template, old_description = _prompt_entry("blesta_map_to_prime_account")
+    assert old_template == new_template
+    assert "deprecated" in old_description.lower()
+    assert "blesta_map_to_target_system" in old_description
+
+
+def test_map_to_prime_account_constant_is_deprecated_alias():
+    from blesta_sdk.mcp import prompts
+
+    with pytest.warns(DeprecationWarning, match="MAP_TO_TARGET_SYSTEM_PROMPT"):
+        old = prompts.MAP_TO_PRIME_ACCOUNT_PROMPT
+    assert old == prompts.MAP_TO_TARGET_SYSTEM_PROMPT
+
+
+def test_prompts_unknown_attribute_raises():
+    from blesta_sdk.mcp import prompts
+
+    with pytest.raises(AttributeError, match="no_such_prompt"):
+        prompts.no_such_prompt  # noqa: B018
 
 
 # ---------------------------------------------------------------------------
@@ -145,6 +186,11 @@ async def test_build_server_boots_with_real_fastmcp():
     tools = await server.list_tools()
     names = {tool.name for tool in tools}
     assert names >= _REQUIRED_TOOLS, f"Missing tools: {_REQUIRED_TOOLS - names}"
+
+    prompts = {prompt.name: prompt for prompt in await server.list_prompts()}
+    assert "blesta_map_to_target_system" in prompts
+    alias = prompts["blesta_map_to_prime_account"]
+    assert "Deprecated" in (alias.description or "")
 
 
 # ---------------------------------------------------------------------------

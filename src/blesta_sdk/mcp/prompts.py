@@ -16,6 +16,7 @@ the user before calling ``blesta_call`` with ``action="POST"`` or
 from __future__ import annotations
 
 import logging
+import warnings
 from typing import Any
 
 logger = logging.getLogger(__name__)
@@ -95,7 +96,7 @@ export only. Do not write back to Blesta without explicit user confirmation
 and a deduplication strategy.
 """
 
-MAP_TO_PRIME_ACCOUNT_PROMPT = """\
+MAP_TO_TARGET_SYSTEM_PROMPT = """\
 You are mapping Blesta client records to a target billing system.
 
 1. Use blesta_list_models() to discover all models.
@@ -130,11 +131,35 @@ PROMPT_REGISTRY: list[tuple[str, str, str]] = [
         "Extract a full customer snapshot",
     ),
     (
+        "blesta_map_to_target_system",
+        MAP_TO_TARGET_SYSTEM_PROMPT,
+        "Map Blesta fields to a target billing system",
+    ),
+    # Deprecated alias, kept so existing MCP clients keep working.
+    # Remove in 1.0.
+    (
         "blesta_map_to_prime_account",
-        MAP_TO_PRIME_ACCOUNT_PROMPT,
+        MAP_TO_TARGET_SYSTEM_PROMPT,
+        "Deprecated: use blesta_map_to_target_system. "
         "Map Blesta fields to a target billing system",
     ),
 ]
+
+# Deprecated module attributes: old name -> new name.  Remove in 1.0.
+_DEPRECATED_ATTRS = {"MAP_TO_PRIME_ACCOUNT_PROMPT": "MAP_TO_TARGET_SYSTEM_PROMPT"}
+
+
+def __getattr__(name: str) -> Any:
+    """Resolve deprecated module attributes with a :class:`DeprecationWarning`."""
+    new_name = _DEPRECATED_ATTRS.get(name)
+    if new_name is None:
+        raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+    warnings.warn(
+        f"{name} is deprecated; use {new_name} instead. It will be removed in 1.0.",
+        DeprecationWarning,
+        stacklevel=2,
+    )
+    return globals()[new_name]
 
 
 def register_prompts(mcp_server: Any) -> None:
