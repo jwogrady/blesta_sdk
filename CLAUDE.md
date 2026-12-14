@@ -88,7 +88,7 @@ uv run python -m tools.extract_plugin_schema --source <blesta.zip|dir|url>  # Re
 ## Versioning
 
 - Semantic versioning (MAJOR.MINOR.PATCH), managed by [release-please](https://github.com/googleapis/release-please). **Don't bump versions or edit release entries in `CHANGELOG.md` by hand.**
-- release-please reads conventional commits on `main`, keeps a release PR open, and on merge bumps `pyproject.toml`, `uv.lock`, and `.release-please-manifest.json`, writes the `CHANGELOG.md` entry, tags `vX.Y.Z`, creates the GitHub release, and publishes to PyPI
+- release-please reads conventional commits on `main`, keeps a release PR open, and on merge bumps `pyproject.toml`, `uv.lock`, and `.release-please-manifest.json`, writes the `CHANGELOG.md` entry, tags `vX.Y.Z`, creates the GitHub release, publishes to PyPI, and writes one snapshot commit on `master` (exactly `main`'s files at the tag, the changelog entry as the message; never a merge)
 - Pre-1.0: `feat` → minor, `fix`/`perf` → patch, breaking (`!`) → minor
 - Config: `release-please-config.json`; current version: `.release-please-manifest.json`
 - `__version__` exposed at runtime via `importlib.metadata`
@@ -126,8 +126,9 @@ The `--last-request` flag (legacy mode only) returns a redacted args dict (sensi
 
 - `.github/workflows/ci.yml` — on push/PR to main runs `just setup`, `just check` (ruff, black) and `just test` (pytest, coverage ≥ 97%), Python 3.9–3.13 matrix; `just` is installed from PyPI (`rust-just`, pinned)
 - `.github/workflows/pr-title.yml` — rejects PR titles that aren't Conventional Commits
-- `.github/workflows/release-please.yml` — on push to main, maintains the release PR; when it's merged, creates the tag/release and calls `publish.yml`
+- `.github/workflows/release-please.yml` — on push to main, maintains the release PR; when it's merged, creates the tag/release and calls `publish.yml` and `publish-master.yml`
 - `.github/workflows/publish.yml` — reusable (called by release-please, or manual dispatch on a tag): test gate (`just test`), `uv build`, `uv publish` with `PYPI_TOKEN`
+- `.github/workflows/publish-master.yml` — reusable (called by release-please, or manual dispatch with a tag): commits the tag's tree onto `master` with the release notes as the message, creating `master` on the first release. Nothing else writes to `master`
 
 ## Related: Blesta Extension Dev Kit
 

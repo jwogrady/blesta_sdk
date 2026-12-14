@@ -16,6 +16,7 @@ jobs:
     outputs:
       release_created: ${{ steps.release.outputs.release_created }}
       tag_name: ${{ steps.release.outputs.tag_name }}
+      body: ${{ steps.release.outputs.body }}
 
     steps:
       # Opens/updates the release PR from conventional commits on main; when
@@ -33,3 +34,15 @@ jobs:
       contents: read
     uses: ./.github/workflows/publish.yml
     secrets: inherit
+
+  # One snapshot commit on master per release (CONVENTIONS.md §6). Independent
+  # of publish, so a PyPI failure does not hold back master or the other way.
+  publish-master:
+    needs: release-please
+    if: ${{ needs.release-please.outputs.release_created == 'true' }}
+    permissions:
+      contents: write
+    uses: ./.github/workflows/publish-master.yml
+    with:
+      tag: ${{ needs.release-please.outputs.tag_name }}
+      notes: ${{ needs.release-please.outputs.body }}

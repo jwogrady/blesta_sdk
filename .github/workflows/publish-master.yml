@@ -1,0 +1,73 @@
+# Writes one snapshot commit on master per release (CONVENTIONS.md §6):
+# exactly main's files at the tag, the changelog entry as the message. It never
+# merges, so it never conflicts. Nothing else writes to master.
+#
+# Called by release-please.yml when a release is created (a release made with
+# GITHUB_TOKEN starts no other workflow), or run by hand on an existing tag.
+# The first run creates master as a root commit.
+name: publish-master
+
+on:
+  workflow_call:
+    inputs:
+      tag:
+        type: string
+        required: true
+      notes:
+        type: string
+        required: false
+        default: ""
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag, such as v0.9.0"
+        required: true
+
+permissions:
+  contents: write
+
+# Two releases must never race each other onto master.
+concurrency:
+  group: publish-master
+  cancel-in-progress: false
+
+jobs:
+  snapshot:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
+        with:
+          fetch-depth: 0
+
+      - name: Commit the tag's files onto master
+        env:
+          TAG: ${{ inputs.tag }}
+          NOTES: ${{ inputs.notes }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git config user.name "jwogrady"
+          git config user.email "jwogrady@users.noreply.github.com"
+
+          # The tag may be newer than the checkout's fetch; fetch it explicitly.
+          git fetch --no-tags origin "+refs/tags/$TAG:refs/tags/$TAG"
+          tree=$(git rev-parse "refs/tags/$TAG^{tree}")
+
+          # Manual runs pass no notes; use the GitHub release body (the
+          # changelog entry) when there is one.
+          if [ -z "$NOTES" ]; then
+            NOTES=$(gh release view "$TAG" --json body --jq .body 2>/dev/null || true)
+          fi
+          message=$(printf '%s\n\n%s\n' "$TAG" "${NOTES:-Release $TAG}")
+
+          if git rev-parse -q --verify refs/remotes/origin/master >/dev/null; then
+            if [ "$(git rev-parse 'refs/remotes/origin/master^{tree}')" = "$tree" ]; then
+              echo "master already holds $TAG's files; nothing to do."
+              exit 0
+            fi
+            commit=$(git commit-tree "$tree" -p refs/remotes/origin/master -m "$message")
+          else
+            commit=$(git commit-tree "$tree" -m "$message")
+          fi
+          git push origin "$commit:refs/heads/master"
+          echo "master -> $commit ($TAG)"
