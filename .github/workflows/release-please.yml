@@ -1,0 +1,56 @@
+name: Release Please
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# One run at a time: two pushes in quick succession otherwise race on the
+# release branch. Runs queue rather than cancel, so a run that is already
+# tagging or publishing is never interrupted; GitHub keeps only the newest
+# pending run, which sees all of main anyway.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release-please:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    outputs:
+      release_created: ${{ steps.release.outputs.release_created }}
+      tag_name: ${{ steps.release.outputs.tag_name }}
+      body: ${{ steps.release.outputs.body }}
+
+    steps:
+      # Opens/updates the release PR from conventional commits on main; when
+      # that PR is merged, tags vX.Y.Z and creates the GitHub release.
+      # Config: release-please-config.json, .release-please-manifest.json
+      - uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7  # v5.0.0
+        id: release
+
+  # Releases created with GITHUB_TOKEN do not trigger `release` events in other
+  # workflows, so publishing is called directly from here.
+  publish:
+    needs: release-please
+    if: ${{ needs.release-please.outputs.release_created == 'true' }}
+    permissions:
+      contents: read
+    uses: ./.github/workflows/publish.yml
+    secrets: inherit
+
+  # One snapshot commit on master per release (CONVENTIONS.md §6). Independent
+  # of publish, so a PyPI failure does not hold back master or the other way.
+  publish-master:
+    needs: release-please
+    if: ${{ needs.release-please.outputs.release_created == 'true' }}
+    permissions:
+      contents: write
+    uses: ./.github/workflows/publish-master.yml
+    with:
+      tag: ${{ needs.release-please.outputs.tag_name }}
+      notes: ${{ needs.release-please.outputs.body }}
