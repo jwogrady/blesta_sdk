@@ -1,3 +1,5 @@
+Python SDK and CLI for the Blesta billing platform REST API.
+
 # Blesta Python SDK
 
 Python SDK and CLI for the [Blesta](https://www.blesta.com/) billing platform REST API.
