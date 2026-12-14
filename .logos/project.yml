@@ -1,0 +1,9 @@
+# The project record (jwogrady/logos CONVENTIONS.md §13). `logos check .` validates it.
+name: blesta_sdk
+purpose: Python SDK and CLI for the Blesta billing platform REST API.
+status: live
+profile: full
+home: github:jwogrady/blesta_sdk
+visibility: public
+runs_on: []
+depends_on: []

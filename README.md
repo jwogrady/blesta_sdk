@@ -1,3 +1,5 @@
+Python SDK and CLI for the Blesta billing platform REST API.
+
 # Blesta Python SDK
 
 Python SDK and CLI for the [Blesta](https://www.blesta.com/) billing platform REST API.
@@ -900,4 +902,4 @@ To use the kit with Claude Code, copy or symlink its folder into your skills dir
 
 ## License
 
-[MIT](https://github.com/jwogrady/blesta_sdk/blob/master/LICENSE)
+[MIT](https://github.com/jwogrady/blesta_sdk/blob/main/LICENSE)
