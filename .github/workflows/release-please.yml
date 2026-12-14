@@ -54,3 +54,5 @@ jobs:
     with:
       tag: ${{ needs.release-please.outputs.tag_name }}
       notes: ${{ needs.release-please.outputs.body }}
+    secrets:
+      PUBLISH_MASTER_DEPLOY_KEY: ${{ secrets.PUBLISH_MASTER_DEPLOY_KEY }}
