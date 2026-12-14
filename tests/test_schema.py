@@ -9,11 +9,16 @@ Two groups:
 from __future__ import annotations
 
 import json
+import os
+import re
+import subprocess
+import sys
 from pathlib import Path
 from unittest.mock import Mock, patch
 
 import pytest
 
+from tools import extract_plugin_schema, extract_schema
 from tools._floor import (
     ExtractionFloorError,
     enforce_model_floor,
@@ -1103,3 +1108,87 @@ class TestMainCLI:
         data = json.loads(output_file.read_text())
         assert "metadata" in data
         assert "models" in data
+
+
+# ---------------------------------------------------------------------------
+# Documented invocation
+# ---------------------------------------------------------------------------
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+EXTRACTORS = {
+    "tools.extract_schema": extract_schema,
+    "tools.extract_plugin_schema": extract_plugin_schema,
+}
+
+# Files that tell a human (or CI) how to run the extractors. Kept as a list so
+# a new reference has to be added here deliberately rather than drifting.
+INVOCATION_DOC_PATHS = (
+    "CLAUDE.md",
+    "tools/extract_schema.py",
+    "tools/extract_plugin_schema.py",
+    ".github/workflows/schema-refresh.yml",
+)
+
+# Of those, the ones that must show the module form for every extractor.
+MODULE_FORM_DOC_PATHS = (
+    "CLAUDE.md",
+    ".github/workflows/schema-refresh.yml",
+)
+
+_FILE_PATH_FORM = re.compile(r"python3?\s+tools/extract_\w+\.py")
+
+
+def _run_help(module: str) -> subprocess.CompletedProcess:
+    env = {**os.environ, "COLUMNS": "200"}
+    return subprocess.run(
+        [sys.executable, "-m", module, "--help"],
+        cwd=REPO_ROOT,
+        capture_output=True,
+        text=True,
+        env=env,
+    )
+
+
+class TestDocumentedInvocation:
+    """The extractors must be runnable exactly as documented.
+
+    Both tools import ``tools._classify``. Running them by file path
+    (``python tools/extract_schema.py``) puts ``tools/`` on ``sys.path``
+    instead of the repo root, so that form dies with ``ModuleNotFoundError:
+    No module named 'tools'``. Only ``python -m tools.extract_*`` works.
+    """
+
+    @pytest.mark.parametrize("module", sorted(EXTRACTORS))
+    def test_module_form_runs(self, module):
+        result = _run_help(module)
+        assert result.returncode == 0, (
+            f"'python -m {module} --help' failed with "
+            f"{result.returncode}:\n{result.stderr}"
+        )
+        assert "--output" in result.stdout
+        assert "--source" in result.stdout
+
+    @pytest.mark.parametrize("module", sorted(EXTRACTORS))
+    def test_output_help_names_real_default(self, module):
+        default = EXTRACTORS[module].DEFAULT_OUTPUT.relative_to(REPO_ROOT)
+        help_text = " ".join(_run_help(module).stdout.split())
+        assert f"(default: {default.as_posix()})" in help_text
+
+    @pytest.mark.parametrize("doc_path", INVOCATION_DOC_PATHS)
+    def test_no_file_path_invocation_documented(self, doc_path):
+        text = (REPO_ROOT / doc_path).read_text(encoding="utf-8")
+        offenders = [
+            line.strip() for line in text.splitlines() if _FILE_PATH_FORM.search(line)
+        ]
+        assert not offenders, (
+            f"{doc_path} documents an invocation that cannot work: {offenders}. "
+            f"Use 'python -m tools.extract_schema' instead."
+        )
+
+    @pytest.mark.parametrize("doc_path", MODULE_FORM_DOC_PATHS)
+    @pytest.mark.parametrize("module", sorted(EXTRACTORS))
+    def test_module_form_documented(self, doc_path, module):
+        text = (REPO_ROOT / doc_path).read_text(encoding="utf-8")
+        assert re.search(
+            rf"python\s+-m\s+{re.escape(module)}\s+--source\b", text
+        ), f"{doc_path} no longer shows 'python -m {module} --source ...'"
