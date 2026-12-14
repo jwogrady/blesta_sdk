@@ -142,4 +142,4 @@ The `--last-request` flag (legacy mode only) returns a redacted args dict (sensi
 
 ## SDK Usage
 
-See `SDK_USAGE.md` for detailed patterns and examples (initialization, requests, pagination, reports, discovery, async client, etc.).
+See `docs/reference/sdk.md` for detailed patterns and examples (initialization, requests, pagination, reports, discovery, async client, etc.).

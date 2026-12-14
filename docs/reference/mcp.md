@@ -44,44 +44,8 @@ The server runs over stdio (the MCP standard for local tool integrations).
 
 ## Client Configuration
 
-### Claude Code
-
-Add to your project's `.claude/settings.json` or user-level MCP config:
-
-```json
-{
-  "mcpServers": {
-    "blesta": {
-      "command": "blesta-mcp",
-      "env": {
-        "BLESTA_API_URL": "https://billing.example.com/api",
-        "BLESTA_API_USER": "api_user",
-        "BLESTA_API_KEY": "api_key"
-      }
-    }
-  }
-}
-```
-
-### Claude Desktop
-
-Add to `~/Library/Application Support/Claude/claude_desktop_config.json` (macOS) or
-`%APPDATA%\Claude\claude_desktop_config.json` (Windows):
-
-```json
-{
-  "mcpServers": {
-    "blesta": {
-      "command": "blesta-mcp",
-      "env": {
-        "BLESTA_API_URL": "https://billing.example.com/api",
-        "BLESTA_API_USER": "api_user",
-        "BLESTA_API_KEY": "api_key"
-      }
-    }
-  }
-}
-```
+To register the server with Claude Code or Claude Desktop, see
+[Connect an MCP client](../how-to/connect-an-mcp-client.md).
 
 ---
 
@@ -394,4 +358,4 @@ if result["ok"]:
 models = json.loads(_models_handler())
 ```
 
-See the [`blesta_sdk.mcp`](src/blesta_sdk/mcp/) source for all available handlers.
+See the [`blesta_sdk.mcp`](../../src/blesta_sdk/mcp/) source for all available handlers.
