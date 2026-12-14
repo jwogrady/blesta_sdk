@@ -21,6 +21,7 @@ Set the following environment variables before starting the server:
 | `BLESTA_API_KEY` | Yes | API key |
 | `BLESTA_AUTH_METHOD` | No | `basic` (default) or `header` |
 | `BLESTA_ALLOW_HTTP` | No | `true` to permit `http://` URLs (local/dev only) |
+| `BLESTA_READ_ONLY` | No | `1`/`true`/`yes`/`on` to run read-only (see [Read-only mode](#read-only-mode)) |
 
 Credentials are read **at call time** — you can restart the server with different env vars
 to point at a different Blesta instance.
@@ -209,11 +210,18 @@ List all available Blesta API models from the bundled schema.
 | Name | Type | Default | Description |
 |------|------|---------|-------------|
 | `source` | string | `null` | Filter by `"core"` or `"plugin"`; `null` for all |
+| `describe` | boolean | `false` | Return each model's source and description instead of its name |
 
 **Response:**
 
 ```json
 {"ok": true, "models": ["Clients", "Contacts", "Invoices", ...]}
+```
+
+With `describe=true`:
+
+```json
+{"ok": true, "models": [{"model": "Accounts", "source": "core", "description": "Accounts contain both ACH and Credit Card account information. ..."}, ...]}
 ```
 
 ---
@@ -286,10 +294,10 @@ Resources expose read-only data about the API schema without requiring live API 
 
 | URI | Description |
 |-----|-------------|
-| `blesta://schema/core` | Raw core API schema JSON (70 models, Blesta 6.0.4) |
-| `blesta://schema/plugin` | Raw plugin schema JSON (54 models, Blesta 6.0.4 bundled plugins) |
+| `blesta://schema/core` | Raw core API schema JSON (70 models, Blesta 6.0.6) |
+| `blesta://schema/plugin` | Raw plugin schema JSON (54 models, Blesta 6.0.6 bundled plugins) |
 | `blesta://models` | JSON array of all model names |
-| `blesta://models/{model}` | JSON object with model name and method list |
+| `blesta://models/{model}` | JSON object with model name, description and method list |
 | `blesta://models/{model}/methods/{method}` | Full method spec JSON |
 | `blesta://capabilities/markdown` | Full API capabilities as Markdown |
 | `blesta://capabilities/json` | Full API capabilities as JSON |
@@ -306,7 +314,8 @@ Pre-built prompt templates for common Blesta AI workflows:
 | `blesta_plan_migration` | Plan a data migration from one Blesta instance to another |
 | `blesta_reconcile_invoices` | Reconcile invoices against payment transaction records |
 | `blesta_extract_customer_snapshot` | Extract a complete customer data snapshot |
-| `blesta_map_to_prime_account` | Map Blesta fields to a target billing system schema |
+| `blesta_map_to_target_system` | Map Blesta fields to a target billing system schema |
+| `blesta_map_to_prime_account` | Deprecated alias of `blesta_map_to_target_system` (same text); removed in 1.0 |
 
 ---
 
@@ -331,6 +340,22 @@ The MCP server is a thin adapter over `blesta_sdk.core`. It does not provide:
 
 For billing mutations, always verify the method spec first with `blesta_get_method_spec`,
 confirm the action with the user, and implement a ledger pattern for migrations.
+
+### Read-only mode
+
+Set `BLESTA_READ_ONLY=1` in the server's environment to make every tool read-only. Clients the
+server builds are `read_only=True` (see [Read-Only Mode](sdk.md#read-only-mode)), so
+`blesta_call` refuses `POST`, `PUT` and `DELETE`, and a `GET` to a method that writes, before
+any request is sent, and returns:
+
+```json
+{"ok": false, "error": "Read-only client refused POST clients/create: POST is a write. No request was sent."}
+```
+
+`blesta_call` is the only tool that can write; the other tools only read and work unchanged.
+The server's instructions tell the agent it is read-only. The variable is read when the
+server starts (for the instructions) and on each tool call (for the client). An unrecognised
+value fails closed: the server refuses to start, and tool calls return an error.
 
 ### Read-heavy use case
 

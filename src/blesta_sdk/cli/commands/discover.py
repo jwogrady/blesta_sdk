@@ -18,13 +18,21 @@ def add_parser(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) 
     p = subparsers.add_parser(
         "discover",
         help="Introspect the Blesta API schema",
-        description="List models, methods, or get a full method spec.",
+        description=(
+            "List models (optionally with descriptions), methods, or get a "
+            "full method spec."
+        ),
     )
     dp = p.add_subparsers(dest="discover_cmd", metavar="COMMAND")
     dp.required = True
 
     # discover models
-    dp.add_parser("models", help="List all available API models")
+    pmodels = dp.add_parser("models", help="List all available API models")
+    pmodels.add_argument(
+        "--describe",
+        action="store_true",
+        help="Show each model's source and description, not just its name",
+    )
 
     # discover methods <model>
     pm = dp.add_parser("methods", help="List all methods for a model")
@@ -50,7 +58,10 @@ def run(args: argparse.Namespace) -> None:
     cmd = args.discover_cmd
 
     if cmd == "models":
-        print_json(disco.list_models())
+        if getattr(args, "describe", False):
+            print_json(disco.describe_models())
+        else:
+            print_json(disco.list_models())
 
     elif cmd == "methods":
         try:

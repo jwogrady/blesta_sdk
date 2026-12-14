@@ -34,10 +34,14 @@ repo follows and how each is applied.
   resources, prompts, constraints (was `MCP_USAGE.md`).
 - [reference/support-manager.md](reference/support-manager.md) — what the
   bundled schema covers for the Support Manager plugin.
+- [reference/coerce.md](reference/coerce.md) — `blesta_sdk.coerce`: helpers
+  for Blesta's loosely typed values (keyed lists, string numbers, zero dates).
 - [reference/standards.md](reference/standards.md) — standards this repo
   follows.
 
 **Explanation**
 
+- [explanation/scope.md](explanation/scope.md) — the SDK's boundary: generic
+  Blesta access, no consumer business meaning, and the audit that checks it.
 - [explanation/migration-idempotency.md](explanation/migration-idempotency.md)
   — why and how migrations stay safe to restart (was `docs/migration.md`).

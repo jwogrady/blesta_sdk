@@ -19,6 +19,7 @@ from requests.auth import HTTPBasicAuth
 
 from blesta_sdk.core.dateutil import _month_boundaries
 from blesta_sdk.core.pagination import PaginationState
+from blesta_sdk.core.read_only import check_action, check_get
 from blesta_sdk.core.redaction import redact_args
 from blesta_sdk.core.response import BlestaResponse
 from blesta_sdk.core.retry import jitter_delay
@@ -76,6 +77,12 @@ class BlestaRequest:
     :param discovery: Optional :class:`~blesta_sdk.BlestaDiscovery` instance
         to use instead of the module-level singleton. Useful when loading
         schemas from a custom path or when injecting a mock in tests.
+    :param read_only: When ``True``, every write raises
+        :class:`~blesta_sdk.BlestaReadOnlyError` before a request is sent:
+        :meth:`post`, :meth:`put`, :meth:`delete`, :meth:`submit` and
+        :meth:`call` with a ``POST``/``PUT``/``DELETE`` action, and a ``GET``
+        to a method the schema or its name marks as a write. Reads,
+        pagination, counts and reports work unchanged. Defaults to ``False``.
     """
 
     def __init__(
@@ -92,6 +99,7 @@ class BlestaRequest:
         raise_on_error: bool = False,
         allow_http: bool = False,
         discovery: Any = None,
+        read_only: bool = False,
     ):
         if url.startswith("http://") and not allow_http:
             raise ValueError(
@@ -106,6 +114,7 @@ class BlestaRequest:
         self.retry_mutations = retry_mutations
         self.auth_method = auth_method
         self.raise_on_error = raise_on_error
+        self.read_only = read_only
         self._discovery = discovery
         self._last_request: dict[str, Any] | None = None
         self.session = requests.Session()
@@ -149,6 +158,17 @@ class BlestaRequest:
         from blesta_sdk.discovery.registry import _get_discovery
 
         return _get_discovery()
+
+    def _check_read_only(self, model: str, method: str, action: str) -> None:
+        """Raise :class:`~blesta_sdk.BlestaReadOnlyError` if this is a write.
+
+        Does nothing unless the client was built with ``read_only=True``.
+        """
+        if not self.read_only:
+            return
+        check_action(model, method, action)
+        if action == "GET":
+            check_get(model, method, self._get_discovery())
 
     def get(
         self, model: str, method: str, args: dict[str, Any] | None = None
@@ -224,12 +244,15 @@ class BlestaRequest:
         :param action: HTTP method — ``"GET"``, ``"POST"``, ``"PUT"``, or ``"DELETE"``.
         :return: Parsed API response.
         :raises ValueError: If *action* is not a recognized HTTP method.
+        :raises BlestaReadOnlyError: If the client is read-only and this
+            request is a write.
         """
         if args is None:
             args = {}
 
         self._validate_segment(model, "model")
         self._validate_segment(method, "method")
+        self._check_read_only(model, method, action)
         url = f"{self.base_url}{model}/{method}.json"
         self._last_request = {"url": url, "args": args.copy()}
 

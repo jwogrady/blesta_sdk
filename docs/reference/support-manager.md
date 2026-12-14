@@ -8,10 +8,10 @@ what the upstream API does not document. Tracking issue:
 
 Support Manager ships inside the Blesta release, not as a public
 `blesta/plugin-*` repository. Its models are extracted from the PHP docblocks in
-the Blesta 6.0.4 release (`tools/extract_plugin_schema.py --source`), the same
+the Blesta 6.0.6 release (`tools/extract_plugin_schema.py --source`), the same
 path as every other bundled plugin. The schema metadata records
-`source_type: release_php_docblocks`, `blesta_version: 6.0.4` and
-`plugin_versions.support_manager: 3.3.11`. Each model's `source` is the model
+`source_type: release_php_docblocks`, `blesta_version: 6.0.6` and
+`plugin_versions.support_manager: 3.3.14`. Each model's `source` is the model
 file inside the release, for example
 `plugins/support_manager/models/support_manager_tickets.php`.
 

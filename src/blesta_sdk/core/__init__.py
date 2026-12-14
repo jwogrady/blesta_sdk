@@ -13,6 +13,7 @@ from blesta_sdk.core.errors import (
     BlestaConnectionError,
     BlestaError,
     BlestaRateLimitError,
+    BlestaReadOnlyError,
     BlestaServerError,
     PaginationError,
 )
@@ -26,6 +27,7 @@ __all__ = [
     "BlestaEnvConfig",
     "BlestaError",
     "BlestaRateLimitError",
+    "BlestaReadOnlyError",
     "BlestaRequest",
     "BlestaResponse",
     "BlestaServerError",

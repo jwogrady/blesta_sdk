@@ -31,6 +31,7 @@ from tools.extract_schema import (
     build_schema,
     fetch_with_delay,
     parse_class_page,
+    parse_class_summary,
     parse_model_list,
 )
 
@@ -1196,3 +1197,49 @@ class TestDocumentedInvocation:
         assert re.search(
             rf"python\s+-m\s+{re.escape(module)}\s+--source\b", text
         ), f"{doc_path} no longer shows 'python -m {module} --source ...'"
+
+
+# ---------------------------------------------------------------------------
+# Class summary from source-docs (#151)
+# ---------------------------------------------------------------------------
+
+CLASS_SUMMARY_HTML = """
+<html><body><div class="phpdocumentor-content"><section>
+<article class="phpdocumentor-element -class">
+  <h2 class="phpdocumentor-content__title">Accounts</h2>
+  <p class="phpdocumentor-summary">Accounts contain both ACH and Credit Card
+account information.</p>
+  <section class="phpdocumentor-description"><p>Some accounts may require
+processing with remote gateways.</p></section>
+  <article class="phpdocumentor-element -method -public">
+    <p class="phpdocumentor-summary">A method summary</p>
+  </article>
+</article>
+</section></div></body></html>
+"""
+
+
+class TestParseClassSummary:
+    def test_summary_and_description(self):
+        assert parse_class_summary(CLASS_SUMMARY_HTML) == (
+            "Accounts contain both ACH and Credit Card account information. "
+            "Some accounts may require processing with remote gateways."
+        )
+
+    def test_no_class_article(self):
+        assert parse_class_summary("<html><body></body></html>") == ""
+
+    def test_class_without_summary(self):
+        html = '<article class="phpdocumentor-element -class"><h2>X</h2></article>'
+        assert parse_class_summary(html) == ""
+
+    def test_build_schema_records_description(self):
+        method = SINGLE_METHOD_HTML.replace("<html><body>", "").replace(
+            "</body></html>", ""
+        )
+        page = CLASS_SUMMARY_HTML.replace(
+            "</section></div>", method + "</section></div>"
+        )
+        schema = build_schema(MINIMAL_MODEL_LIST_HTML, lambda url: page)
+        for model in schema["models"].values():
+            assert model["description"].startswith("Accounts contain")

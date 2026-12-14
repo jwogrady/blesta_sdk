@@ -45,15 +45,16 @@ uv run python -m tools.extract_plugin_schema --source <blesta.zip|dir|url>  # Re
 - `src/blesta_sdk/core/pagination.py` — `PaginationState`: shared pagination logic with stuck-page and alternating-loop cycle detection; used by both sync and async clients
 - `src/blesta_sdk/core/redaction.py` — `redact_args()`: shared sensitive-key scrubber used by both clients for `get_last_request()` output
 - `src/blesta_sdk/discovery/registry.py` — `BlestaDiscovery` and `MethodSpec`: schema-driven API introspection (lazy-loaded)
-- `src/blesta_sdk/core/errors.py` — typed exception hierarchy: `BlestaError`, `BlestaConnectionError`, `BlestaAPIError`, `BlestaAuthError`, `BlestaRateLimitError` (`.retry_after`), `BlestaServerError`, `PaginationError`
+- `src/blesta_sdk/core/errors.py` — typed exception hierarchy: `BlestaError`, `BlestaConnectionError`, `BlestaAPIError`, `BlestaAuthError`, `BlestaRateLimitError` (`.retry_after`), `BlestaServerError`, `BlestaReadOnlyError`, `PaginationError`
 - `src/blesta_sdk/core/config.py` — `BlestaEnvConfig`: environment-keyed credential resolution (`dev`/`stage`/`live`) with no cross-env fallback
+- `src/blesta_sdk/core/read_only.py` — the `read_only=True` guard shared by all three clients: refuses POST/PUT/DELETE, and GET to a method the schema (or, unclassified, its name prefix) marks as a write, raising `BlestaReadOnlyError` before any request or process; `parse_read_only()` for `BLESTA_READ_ONLY`/`BLESTA_{ENV}_READ_ONLY` (unknown values are errors)
 - `src/blesta_sdk/core/validation.py` — shared URL segment validation used by both clients
 - `src/blesta_sdk/core/dateutil.py` — `_month_boundaries()` for time-series report date ranges
 - `src/blesta_sdk/cli/app.py` — CLI entry point (registered as `blesta` in pyproject.toml via `blesta_sdk.cli.app:main`)
 - `src/blesta_sdk/cli/commands/` — CLI subcommands: `call.py`, `extract.py`, `report.py`, `discover.py`
 - `src/blesta_sdk/mcp/server.py` — MCP server entry point (registered as `blesta-mcp` via `blesta_sdk.mcp.server:main`)
 - `src/blesta_sdk/mcp/tools.py`, `resources.py`, `prompts.py` — MCP tool/resource/prompt registrations
-- `src/blesta_sdk/schemas/` — **canonical** bundled JSON schemas (Blesta 6.0.4 — core: 70 models, plugin: 54 models from 17 bundled plugins) used by `BlestaDiscovery`; `metadata.blesta_version` records the source release
+- `src/blesta_sdk/schemas/` — **canonical** bundled JSON schemas (Blesta 6.0.6 — core: 70 models, plugin: 54 models from 17 bundled plugins) used by `BlestaDiscovery`; `metadata.blesta_version` records the source release
 - `tools/` — schema extraction utilities (`extract_schema.py`, `extract_plugin_schema.py`, `_classify.py`, `_release.py`); write to `src/blesta_sdk/schemas/` by default. Run as modules (`python -m tools.…`). `--source` parses PHP docblocks from a Blesta release (dir, zip, or zip URL — see https://www.blesta.com/features/developers/ for the current download); without it they fall back to source-docs.blesta.com (stops at 5.13) / GitHub `blesta/plugin-*` repos
 - `tests/` — unit tests (mocked) + one live integration test (`test_credentials`)
 - `benchmarks/` — performance benchmarks (pytest-benchmark, not collected in CI)

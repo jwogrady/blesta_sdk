@@ -149,6 +149,9 @@ class BlestaCLIRequest(BlestaRequest):
     :param raise_on_error: When ``True``, :meth:`submit` raises a
         :class:`~blesta_sdk.BlestaError` subclass on non-success responses.
     :param discovery: Optional :class:`~blesta_sdk.BlestaDiscovery` instance.
+    :param read_only: When ``True``, writes raise
+        :class:`~blesta_sdk.BlestaReadOnlyError` before ``php`` or ``ssh``
+        is started, as for :class:`~blesta_sdk.BlestaRequest`.
     """
 
     def __init__(
@@ -164,6 +167,7 @@ class BlestaCLIRequest(BlestaRequest):
         timeout: int | float = DEFAULT_TIMEOUT,
         raise_on_error: bool = False,
         discovery: Any = None,
+        read_only: bool = False,
     ):
         # The HTTP session BlestaRequest.__init__ builds is not needed.
         self.index_path = index_path
@@ -183,6 +187,7 @@ class BlestaCLIRequest(BlestaRequest):
                 raise ValueError("arguments cannot contain NUL bytes")
         self.timeout = timeout
         self.raise_on_error = raise_on_error
+        self.read_only = read_only
         self.max_retries = 0
         self.retry_mutations = False
         self._discovery = discovery
@@ -218,6 +223,8 @@ class BlestaCLIRequest(BlestaRequest):
         :param action: ``"GET"``, ``"POST"``, ``"PUT"``, or ``"DELETE"``.
         :return: Parsed API response.
         :raises ValueError: If *action* is not one of those methods.
+        :raises BlestaReadOnlyError: If the client is read-only and this
+            request is a write.
         """
         if action not in _ACTIONS:
             raise ValueError("Invalid HTTP action specified.")
@@ -225,6 +232,7 @@ class BlestaCLIRequest(BlestaRequest):
             args = {}
         self._validate_segment(model, "model")
         self._validate_segment(method, "method")
+        self._check_read_only(model, method, action)
         uri = f"api/{model}/{method}.json"
         self._last_request = {"url": uri, "args": args.copy()}
 

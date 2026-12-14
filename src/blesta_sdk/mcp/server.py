@@ -15,6 +15,9 @@ and prompts.  Credentials are resolved from environment variables
 (``BLESTA_API_URL``, ``BLESTA_API_USER``, ``BLESTA_API_KEY``) at call
 time.
 
+Set ``BLESTA_READ_ONLY=1`` to run read-only: ``blesta_call`` refuses
+writes before any request is sent, and the instructions tell the agent so.
+
 Requires ``pip install blesta_sdk[mcp]``.
 """
 
@@ -48,6 +51,11 @@ Credentials are configured via environment variables. This SDK is a
 transport layer only — it does not provide idempotency for billing writes.
 For mutating operations, verify the method spec and confirm the action.
 """
+_READ_ONLY_INSTRUCTIONS = """
+This server is READ-ONLY (BLESTA_READ_ONLY). blesta_call refuses POST, PUT
+and DELETE, and GET to methods that write, before any request is sent. Do
+not attempt writes; report what would be changed instead.
+"""
 
 
 def _build_server() -> FastMCP:
@@ -55,7 +63,14 @@ def _build_server() -> FastMCP:
 
     :return: Configured :class:`mcp.server.fastmcp.FastMCP` instance.
     :raises ImportError: If the ``mcp`` package is not installed.
+    :raises ValueError: If ``BLESTA_READ_ONLY`` holds an unrecognised value.
     """
+    from blesta_sdk.mcp.schemas import read_only_from_env
+
+    instructions = _INSTRUCTIONS
+    if read_only_from_env():
+        instructions += _READ_ONLY_INSTRUCTIONS
+
     try:
         # Optional extra, not installed by `just setup` (see TYPE_CHECKING above).
         from mcp.server.fastmcp import FastMCP  # pyright: ignore[reportMissingImports]
@@ -71,7 +86,7 @@ def _build_server() -> FastMCP:
 
     mcp_server = FastMCP(
         _SERVER_NAME,
-        instructions=_INSTRUCTIONS,
+        instructions=instructions,
     )
 
     register_tools(mcp_server)
@@ -98,7 +113,7 @@ def main() -> None:
 
     try:
         mcp_server = _build_server()
-    except ImportError as exc:
+    except (ImportError, ValueError) as exc:
         print(f"Error: {exc}", file=sys.stderr)
         sys.exit(1)
 

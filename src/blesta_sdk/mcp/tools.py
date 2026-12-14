@@ -36,7 +36,9 @@ def _call_handler(
     HTTP method is inferred from the bundled schema when *action* is omitted.
     Pass ``action="POST"``, ``"PUT"``, or ``"DELETE"`` explicitly for mutating
     operations.  Mutations are **not idempotent** — the caller is responsible
-    for deduplication and ledger tracking.
+    for deduplication and ledger tracking.  With ``BLESTA_READ_ONLY`` set,
+    writes return ``{"ok": false, "error": "Read-only client refused ..."}``
+    and nothing is sent.
 
     :param model: API model name (e.g. ``"Clients"``).
     :param method: API method name (e.g. ``"getList"``).
@@ -178,15 +180,19 @@ def _get_report_series_handler(
         return json.dumps({"ok": False, "error": str(exc)})
 
 
-def _list_models_handler(source: str | None = None) -> str:
+def _list_models_handler(source: str | None = None, describe: bool = False) -> str:
     """List all available API model names.
 
     :param source: Filter by ``"core"`` or ``"plugin"``; ``None`` for all.
-    :return: JSON-serialised list of model names.
+    :param describe: When ``True``, each entry is a
+        ``{"model", "source", "description"}`` object instead of a name.
+    :return: JSON-serialised list of model names or descriptions.
     """
     from blesta_sdk.discovery.registry import _get_discovery
 
     disco = _get_discovery()
+    if describe:
+        return json.dumps({"ok": True, "models": disco.describe_models(source)})
     models = disco.list_models(source=source)
     return json.dumps({"ok": True, "models": models})
 
@@ -267,7 +273,8 @@ TOOL_REGISTRY: list[tuple[str, Any, str]] = [
             "Invoke a single Blesta API method. HTTP method is inferred from the "
             "schema when action is omitted. For mutations (POST/PUT/DELETE), pass "
             "action explicitly. Mutations are not idempotent — the caller is "
-            "responsible for deduplication."
+            "responsible for deduplication. When the server runs with "
+            "BLESTA_READ_ONLY, writes are refused before any request is sent."
         ),
     ),
     (
@@ -298,7 +305,8 @@ TOOL_REGISTRY: list[tuple[str, Any, str]] = [
     (
         "blesta_list_models",
         _list_models_handler,
-        "List all available Blesta API models from the bundled schema.",
+        "List all available Blesta API models from the bundled schema. "
+        "Pass describe=true to get each model's source and description.",
     ),
     (
         "blesta_list_methods",

@@ -14,7 +14,7 @@ service, and does not provide idempotency guarantees by itself.
 - Parses JSON and CSV responses; surfaces body-level Blesta errors (HTTP 200 can still mean failure)
 - Provides automatic pagination, batch extraction, and report helpers
 - Supports automatic retry with exponential backoff and jitter
-- Includes bundled API schema discovery for Blesta 6.0.4 (70 core models, 54 plugin models across 17 bundled plugins)
+- Includes bundled API schema discovery for Blesta 6.0.6 (70 core models, 54 plugin models across 17 bundled plugins)
 - Provides environment-keyed credential management (`dev` / `stage` / `live`)
 - Redacts sensitive fields from debug/log output via `get_last_request()`
 - Ships both sync (`BlestaRequest`) and async (`AsyncBlestaRequest`) clients
@@ -292,6 +292,20 @@ response = api.get("clients", "getList", {"status": "active"})
 df = response.to_dataframe()
 ```
 
+### Coercing Response Values
+
+Blesta sends lists as index-keyed objects, numbers as strings (`"1234.5600"`, or `"$1,234.56"` in report CSVs) and unset dates as `"0000-00-00 00:00:00"`. `blesta_sdk.coerce` normalises them without raising:
+
+```python
+from blesta_sdk.coerce import as_float, as_list, blesta_date
+
+for invoice in as_list(response.data):
+    total = as_float(invoice["total"])
+    closed = blesta_date(invoice["date_closed"])  # None while open
+```
+
+See [`docs/reference/coerce.md`](https://github.com/jwogrady/blesta_sdk/blob/main/docs/reference/coerce.md) for every function and edge case.
+
 ### Connection Pool Tuning
 
 For high-throughput workloads (pagination, batch extraction), tune the connection pool:
@@ -335,6 +349,19 @@ api = BlestaRequest(
 with BlestaRequest("https://your-blesta-domain.com/api", "user", "key") as api:
     response = api.get("clients", "getList")
 # session is closed automatically
+```
+
+### Read-Only Mode
+
+`read_only=True` on any client (or `--read-only` / `BLESTA_READ_ONLY=1` for the CLI and MCP
+server) refuses every write with `BlestaReadOnlyError` before a request is sent; reads,
+pagination, counts and reports work unchanged. See
+[Read-Only Mode](docs/reference/sdk.md#read-only-mode).
+
+```python
+api = BlestaRequest(url, user, key, read_only=True)
+api.get_all("invoices", "getList")         # fine
+api.post("clients", "create", {...})       # raises BlestaReadOnlyError
 ```
 
 ## Error Handling
@@ -449,7 +476,7 @@ except BlestaRateLimitError as e:
 
 ## API Discovery
 
-The SDK bundles machine-readable schemas for all 70 core Blesta models and 54 plugin models, extracted from the Blesta 6.0.4 release. Use `BlestaDiscovery` to introspect the available API surface:
+The SDK bundles machine-readable schemas for all 70 core Blesta models and 54 plugin models, extracted from the Blesta 6.0.6 release. Use `BlestaDiscovery` to introspect the available API surface:
 
 ```python
 from blesta_sdk import BlestaDiscovery
@@ -460,6 +487,7 @@ disco = BlestaDiscovery()
 disco.list_models()                      # all models
 disco.list_models(source="core")         # core models only
 disco.list_models(source="plugin")       # plugin models only
+disco.describe_models()                  # [{"model", "source", "description"}, ...]
 
 # List methods for a model
 disco.list_methods("Clients")            # ["create", "delete", "edit", ...]
@@ -481,8 +509,8 @@ disco.suggest_pagination_pair("Clients", "getList")    # "getListCount"
 print(disco.generate_capabilities_report(output_format="markdown"))
 
 # Which Blesta release the bundled schemas describe
-disco.get_schema_metadata("core")["blesta_version"]       # "6.0.4"
-disco.get_schema_metadata("plugin")["plugin_versions"]    # {"order": "3.1.9", ...}
+disco.get_schema_metadata("core")["blesta_version"]       # "6.0.6"
+disco.get_schema_metadata("plugin")["plugin_versions"]    # {"order": "3.1.11", ...}
 
 # Generate JSONL index for AI embeddings
 disco.generate_ai_index("blesta_api_index.jsonl")
@@ -708,7 +736,7 @@ Generate API credentials in Blesta under Settings > System > API Access.
 blesta call   <model> <method> [--action GET|POST|PUT|DELETE] [--param key=value ...]
 blesta extract <model> <method> [--param key=value ...] [--format json|jsonl|csv]
 blesta report  <type> --start YYYY-MM-DD --end YYYY-MM-DD [--param key=value ...]
-blesta discover models|methods <model>|spec <model> <method>
+blesta discover models [--describe]|methods <model>|spec <model> <method>
 ```
 
 ### Legacy mode (still supported)
@@ -786,7 +814,7 @@ Or register it in your MCP client configuration (e.g. Claude Desktop / Claude Co
 | `blesta_count` | Fetch a record count |
 | `blesta_get_report` | Fetch a Blesta report (CSV or JSON) |
 | `blesta_get_report_series` | Fetch monthly reports across a date range |
-| `blesta_list_models` | List all available API models |
+| `blesta_list_models` | List all available API models (`describe=true` adds descriptions) |
 | `blesta_list_methods` | List methods for a model |
 | `blesta_get_method_spec` | Get full spec for a model/method pair |
 | `blesta_capabilities_report` | Generate a full API capabilities report |
@@ -798,7 +826,7 @@ Or register it in your MCP client configuration (e.g. Claude Desktop / Claude Co
 | `blesta://schema/core` | Raw core API schema JSON |
 | `blesta://schema/plugin` | Raw plugin schema JSON |
 | `blesta://models` | All available model names |
-| `blesta://models/{model}` | Methods for a specific model |
+| `blesta://models/{model}` | Description and methods for a specific model |
 | `blesta://models/{model}/methods/{method}` | Full spec for a model/method |
 | `blesta://capabilities/markdown` | API capabilities report (Markdown) |
 | `blesta://capabilities/json` | API capabilities report (JSON) |
@@ -807,7 +835,7 @@ See [`docs/reference/mcp.md`](https://github.com/jwogrady/blesta_sdk/blob/main/d
 
 ## API Reference
 
-### `BlestaRequest(url, user, key, timeout=30, max_retries=0, retry_mutations=False, pool_connections=10, pool_maxsize=10, auth_method="basic", raise_on_error=False, allow_http=False, discovery=None)`
+### `BlestaRequest(url, user, key, timeout=30, max_retries=0, retry_mutations=False, pool_connections=10, pool_maxsize=10, auth_method="basic", raise_on_error=False, allow_http=False, discovery=None, read_only=False)`
 
 | Method | Description |
 |---|---|
@@ -832,7 +860,7 @@ See [`docs/reference/mcp.md`](https://github.com/jwogrady/blesta_sdk/blob/main/d
 
 Supports context manager (`with BlestaRequest(...) as api:`).
 
-### `AsyncBlestaRequest(url, user, key, timeout=30, max_retries=0, retry_mutations=False, max_connections=10, max_keepalive_connections=10, max_concurrency=10, auth_method="basic", raise_on_error=False, allow_http=False, discovery=None)`
+### `AsyncBlestaRequest(url, user, key, timeout=30, max_retries=0, retry_mutations=False, max_connections=10, max_keepalive_connections=10, max_concurrency=10, auth_method="basic", raise_on_error=False, allow_http=False, discovery=None, read_only=False)`
 
 Same methods as `BlestaRequest`, all `async`. Additional async-specific methods:
 
@@ -845,13 +873,13 @@ Same methods as `BlestaRequest`, all `async`. Additional async-specific methods:
 
 In concurrent contexts, `get_last_request()` returns the last request for the current asyncio task only.
 
-### `BlestaCLIRequest(index_path, user, key, *, php="php" | [command...], ssh=None, ssh_options=(), ssh_command="ssh", timeout=30, raise_on_error=False, discovery=None)`
+### `BlestaCLIRequest(index_path, user, key, *, php="php" | [command...], ssh=None, ssh_options=(), ssh_command="ssh", timeout=30, raise_on_error=False, discovery=None, read_only=False)`
 
 Same methods as `BlestaRequest`, run through Blesta's PHP CLI locally or over SSH (see
 [PHP CLI Client](#php-cli-client)). `get_last_request()` returns the CLI URI
 (`api/clients/getList.json`) as `"url"`. Supports context manager.
 
-### `BlestaEnvConfig(env, *, url=None, user=None, key=None)`
+### `BlestaEnvConfig(env, *, url=None, user=None, key=None, auth_method=None, read_only=None)`
 
 Resolves Blesta credentials for a named deployment environment.
 
@@ -861,6 +889,7 @@ Resolves Blesta credentials for a named deployment environment.
 | `url` | API base URL — falls back to `BLESTA_{ENV}_URL` env var |
 | `user` | API user — falls back to `BLESTA_{ENV}_USER` env var |
 | `key` | API key — falls back to `BLESTA_{ENV}_KEY` env var |
+| `read_only` | Build read-only clients — falls back to `BLESTA_{ENV}_READ_ONLY`, then `False` |
 
 Raises `ValueError` if `env` is not recognized, or if any credential cannot be resolved.
 
@@ -870,12 +899,15 @@ Raises `ValueError` if `env` is not recognized, or if any credential cannot be r
 | `env` | The environment name |
 | `url` | Resolved API base URL |
 | `user` | Resolved API user |
+| `read_only` | Whether `client()` builds read-only clients |
 
 ### `BlestaDiscovery(core_schema_path=None, plugin_schema_path=None)`
 
 | Method | Description |
 |---|---|
 | `list_models(source=None)` | List all model names (filterable by `"core"` or `"plugin"`) |
+| `describe_models(source=None)` | List models with their source and description |
+| `get_model_description(model)` | Get a model's description (the class docblock text) |
 | `list_methods(model)` | List method names for a model |
 | `get_method_spec(model, method)` | Get full `MethodSpec` dataclass for a method |
 | `resolve_http_method(model, method, default="POST")` | Resolve HTTP method from schema |
@@ -909,6 +941,7 @@ Raises `ValueError` if `env` is not recognized, or if any credential cannot be r
 | `BlestaAuthError` | 401 / 403 |
 | `BlestaRateLimitError` | 429 (`.retry_after` attribute) |
 | `BlestaServerError` | 500–599 |
+| `BlestaReadOnlyError` | Write refused by a `read_only=True` client; nothing sent (`.model`, `.method`, `.action`) |
 | `PaginationError` | Pagination failure with `on_error="raise"` (`.page`, `.status_code`, `.partial_items`) |
 
 ### `__version__`

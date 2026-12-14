@@ -44,7 +44,11 @@ from tools._floor import (
     previous_model_count,
 )
 from tools._release import read_php_class, read_release_version, resolve_release
-from tools.extract_plugin_schema import _fetch_bytes, parse_php_file
+from tools.extract_plugin_schema import (
+    _fetch_bytes,
+    parse_class_description,
+    parse_php_file,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -127,6 +131,34 @@ def parse_class_page(html: str) -> dict[str, Any]:
             logger.warning("Failed to parse method %s", method_name, exc_info=True)
 
     return methods
+
+
+def parse_class_summary(html: str) -> str:
+    """Extract the class description from a class documentation page.
+
+    phpDocumentor renders the class docblock as a ``phpdocumentor-summary``
+    paragraph, followed by an optional ``phpdocumentor-description`` section,
+    inside the ``-class`` article.
+
+    :param html: Raw HTML of a class page.
+    :return: The class description on one line, or ``""`` if there is none.
+    """
+    soup = BeautifulSoup(html, "lxml")
+    article = soup.find(
+        "article", class_=lambda c: c is not None and "-class" in c.split()
+    )
+    if not isinstance(article, Tag):
+        return ""
+    parts: list[str] = []
+    for node in article.find_all(
+        ["p", "section"],
+        class_=["phpdocumentor-summary", "phpdocumentor-description"],
+        recursive=False,
+    ):
+        text = " ".join(node.get_text(" ").split())
+        if text:
+            parts.append(text)
+    return " ".join(parts)
 
 
 def _parse_method_article(article: Tag, method_name: str) -> dict[str, Any]:
@@ -417,6 +449,7 @@ def build_schema(
             methods = parse_class_page(class_html)
             if methods:
                 model_entry: dict[str, Any] = {
+                    "description": parse_class_summary(class_html),
                     "methods": methods,
                     "url": url,
                 }
@@ -457,6 +490,7 @@ def build_schema_from_release(root: Path) -> dict[str, Any]:
             logger.warning("  %s: no public methods found, skipping", class_name)
             continue
         model_entry: dict[str, Any] = {
+            "description": parse_class_description(php_source),
             "methods": methods,
             "source": f"app/models/{php_file.name}",
         }

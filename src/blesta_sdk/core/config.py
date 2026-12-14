@@ -25,6 +25,8 @@ from __future__ import annotations
 import os
 from typing import TYPE_CHECKING, Any, Literal
 
+from blesta_sdk.core.read_only import parse_read_only
+
 if TYPE_CHECKING:
     from blesta_sdk.core.client import BlestaRequest
 
@@ -43,8 +45,13 @@ class BlestaEnvConfig:
     :param key: API key.  If omitted, read from ``BLESTA_{ENV}_KEY``.
     :param auth_method: ``"basic"`` or ``"header"``.  If omitted, read from
         ``BLESTA_{ENV}_AUTH_METHOD``; defaults to ``"basic"``.
+    :param read_only: Build read-only clients (see
+        :class:`~blesta_sdk.BlestaRequest`).  If omitted, read from
+        ``BLESTA_{ENV}_READ_ONLY`` (``1``/``true``/``yes``/``on`` or
+        ``0``/``false``/``no``/``off``); defaults to ``False``.
     :raises ValueError: If *env* is not one of the three valid values, if
-        any credential cannot be resolved, or if *auth_method* is invalid.
+        any credential cannot be resolved, if *auth_method* is invalid, or
+        if ``BLESTA_{ENV}_READ_ONLY`` holds any other value.
     """
 
     def __init__(
@@ -55,6 +62,7 @@ class BlestaEnvConfig:
         user: str | None = None,
         key: str | None = None,
         auth_method: _AuthMethodLiteral | None = None,
+        read_only: bool | None = None,
     ) -> None:
         if env not in _VALID_ENVS:
             raise ValueError(f"env must be one of {_VALID_ENVS!r}, got {env!r}")
@@ -74,6 +82,11 @@ class BlestaEnvConfig:
                 f" got {resolved_auth!r}"
             )
         self._auth_method: _AuthMethodLiteral = resolved_auth
+
+        if read_only is None:
+            name = f"{prefix}_READ_ONLY"
+            read_only = parse_read_only(os.environ.get(name), name)
+        self._read_only = read_only
 
         missing: list[str] = []
         if not self._url:
@@ -99,6 +112,11 @@ class BlestaEnvConfig:
         return self._auth_method
 
     @property
+    def read_only(self) -> bool:
+        """Whether :meth:`client` builds read-only clients."""
+        return self._read_only
+
+    @property
     def url(self) -> str:
         """Resolved API base URL."""
         return self._url
@@ -113,18 +131,21 @@ class BlestaEnvConfig:
 
         Any keyword arguments are forwarded to :class:`~blesta_sdk.BlestaRequest`
         (e.g. ``retry_mutations=True``, ``allow_http=True``).  Passing
-        ``auth_method`` here overrides the value resolved at construction time.
+        ``auth_method`` or ``read_only`` here overrides the value resolved at
+        construction time.
 
         :return: A configured :class:`~blesta_sdk.BlestaRequest` instance.
         """
         from blesta_sdk.core.client import BlestaRequest
 
         auth_method = kwargs.pop("auth_method", self._auth_method)
+        read_only = kwargs.pop("read_only", self._read_only)
         return BlestaRequest(
             url=self._url,
             user=self._user,
             key=self._key,
             auth_method=auth_method,
+            read_only=read_only,
             **kwargs,
         )
 
