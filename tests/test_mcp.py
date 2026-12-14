@@ -366,6 +366,16 @@ def test_list_models_handler():
     assert len(data["models"]) > 0
 
 
+def test_list_models_handler_describe():
+    from blesta_sdk.mcp.tools import _list_models_handler
+
+    data = json.loads(_list_models_handler(source="core", describe=True))
+    assert data["ok"] is True
+    models = {m["model"]: m for m in data["models"]}
+    assert models["Accounts"]["description"].startswith("Accounts contain")
+    assert {m["source"] for m in data["models"]} == {"core"}
+
+
 def test_list_methods_handler():
     from blesta_sdk.mcp.tools import _list_methods_handler
 
@@ -469,6 +479,7 @@ def test_model_handler():
     data = json.loads(result)
     assert data["model"] == "Clients"
     assert "methods" in data
+    assert data["description"] == "Client management"
 
 
 def test_model_handler_unknown():

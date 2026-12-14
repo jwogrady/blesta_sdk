@@ -141,7 +141,7 @@ blesta report tax_liability --start 2025-01-01 --end 2025-01-31
 Introspect the bundled API schema without making API calls.
 
 ```
-blesta discover models
+blesta discover models [--describe]
 blesta discover methods <model>
 blesta discover spec <model> <method>
 ```
@@ -149,8 +149,11 @@ blesta discover spec <model> <method>
 **Examples:**
 
 ```bash
-# List all 71 available models
+# List all available models
 blesta discover models
+
+# The same, with each model's source and description
+blesta discover models --describe
 
 # List all methods for the Clients model
 blesta discover methods clients

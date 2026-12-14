@@ -29,8 +29,18 @@ from tools.extract_schema import build_schema_from_release
 
 CLIENTS_PHP = """\
 <?php
+/**
+ * File header, not the class docblock.
+ */
 namespace Blesta\\App\\Models;
 
+/**
+ * Client management. Permits clients
+ * to be fetched and counted.
+ *
+ * @package blesta
+ * @subpackage app.models
+ */
 class Clients extends AppModel
 {
     /**
@@ -83,6 +93,11 @@ ENCODED_PHP = "<?php //0046b\nencoded-bytes-here\n"
 
 TICKETS_PHP = """\
 <?php
+/**
+ * SupportManagerTickets model
+ *
+ * @package blesta
+ */
 class SupportManagerTickets extends SupportManagerModel
 {
     /**
@@ -246,6 +261,11 @@ class TestBuildSchemaFromRelease:
         assert clients["pagination"] == {"getList": "getListCount"}
         assert clients["methods"]["get"]["http_method"] == "GET"
 
+    def test_model_description_from_class_docblock(self, schema):
+        assert schema["models"]["Clients"]["description"] == (
+            "Client management. Permits clients to be fetched and counted."
+        )
+
 
 class TestBuildPluginSchemaFromRelease:
     @pytest.fixture
@@ -267,6 +287,10 @@ class TestBuildPluginSchemaFromRelease:
             "support_manager": "3.3.11",
         }
         assert meta["total_methods"] == 2
+
+    def test_model_description_from_class_docblock(self, schema):
+        tickets = schema["models"]["support_manager.support_manager_tickets"]
+        assert tickets["description"] == "SupportManagerTickets model"
 
     def test_github_plugins_link_to_github(self, schema):
         source = schema["models"]["domains.domains_tlds"]["source"]

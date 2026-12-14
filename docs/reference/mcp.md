@@ -210,11 +210,18 @@ List all available Blesta API models from the bundled schema.
 | Name | Type | Default | Description |
 |------|------|---------|-------------|
 | `source` | string | `null` | Filter by `"core"` or `"plugin"`; `null` for all |
+| `describe` | boolean | `false` | Return each model's source and description instead of its name |
 
 **Response:**
 
 ```json
 {"ok": true, "models": ["Clients", "Contacts", "Invoices", ...]}
+```
+
+With `describe=true`:
+
+```json
+{"ok": true, "models": [{"model": "Accounts", "source": "core", "description": "Accounts contain both ACH and Credit Card account information. ..."}, ...]}
 ```
 
 ---
@@ -290,7 +297,7 @@ Resources expose read-only data about the API schema without requiring live API 
 | `blesta://schema/core` | Raw core API schema JSON (70 models, Blesta 6.0.6) |
 | `blesta://schema/plugin` | Raw plugin schema JSON (54 models, Blesta 6.0.6 bundled plugins) |
 | `blesta://models` | JSON array of all model names |
-| `blesta://models/{model}` | JSON object with model name and method list |
+| `blesta://models/{model}` | JSON object with model name, description and method list |
 | `blesta://models/{model}/methods/{method}` | Full method spec JSON |
 | `blesta://capabilities/markdown` | Full API capabilities as Markdown |
 | `blesta://capabilities/json` | Full API capabilities as JSON |

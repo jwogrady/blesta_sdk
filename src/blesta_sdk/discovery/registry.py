@@ -317,6 +317,48 @@ class BlestaDiscovery:
             return sorted(self._registry.keys())
         return sorted(name for name, src in self._source_map.items() if src == source)
 
+    def describe_models(self, source: str | None = None) -> list[dict[str, str]]:
+        """List models with their source and description.
+
+        :param source: Filter by source: ``"core"``, ``"plugin"``, or
+            ``None`` for all.
+        :return: One ``{"model", "source", "description"}`` dict per model,
+            sorted by model name. ``description`` is the class docblock text
+            from the Blesta release, or ``""`` where upstream has none.
+        """
+        self._ensure_loaded()
+        if self._registry is None or self._source_map is None:  # pragma: no cover
+            raise RuntimeError(
+                "BlestaDiscovery: schema data unavailable after load attempt"
+            )
+
+        return [
+            {
+                "model": name,
+                "source": self._source_map.get(name, "unknown"),
+                "description": self._registry[name].get("description", ""),
+            }
+            for name in self.list_models(source)
+        ]
+
+    def get_model_description(self, model: str) -> str:
+        """Return a model's description from the schema.
+
+        :param model: Model name (e.g. ``"Accounts"``).
+        :return: The class docblock text, or ``""`` where upstream has none.
+        :raises KeyError: If the model is not found.
+        """
+        self._ensure_loaded()
+        if self._registry is None:  # pragma: no cover
+            raise RuntimeError(
+                "BlestaDiscovery: schema data unavailable after load attempt"
+            )
+
+        model_data = self._registry.get(self._schema_key(model))
+        if model_data is None:
+            raise KeyError(f"Model {model!r} not found in schema")
+        return model_data.get("description", "")
+
     def list_methods(self, model: str) -> list[str]:
         """List all method names for a model.
 
@@ -452,6 +494,7 @@ class BlestaDiscovery:
                 {
                     "model": model_name,
                     "source": self._source_map.get(model_name, "unknown"),
+                    "description": model_data.get("description", ""),
                     "total_methods": len(methods),
                     "api_methods": len(api_methods),
                     "method_names": api_methods,
@@ -476,6 +519,9 @@ class BlestaDiscovery:
             source_tag = f" ({entry['source']})" if entry["source"] != "core" else ""
             lines.append(f"## {entry['model']}{source_tag}")
             lines.append("")
+            if entry["description"]:
+                lines.append(entry["description"])
+                lines.append("")
             for method_name in entry["method_names"]:
                 lines.append(f"- `{method_name}`")
             lines.append("")

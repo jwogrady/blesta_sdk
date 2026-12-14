@@ -296,6 +296,10 @@ disco.list_models()                     # all models
 disco.list_models(source="core")        # core only
 disco.list_models(source="plugin")      # plugin only
 
+# Model descriptions: the class docblock text from the Blesta release
+disco.get_model_description("Accounts")   # "Accounts contain both ACH and ..."
+disco.describe_models(source="core")      # [{"model", "source", "description"}, ...]
+
 # List methods for a model
 disco.list_methods("Clients")           # ["create", "delete", "edit", ...]
 
@@ -322,10 +326,16 @@ disco.suggest_pagination_pair("Clients", "getList")    # "getListCount"
 disco.get_schema_metadata("core")["blesta_version"]       # "6.0.6"
 disco.get_schema_metadata("plugin")["plugin_versions"]    # {"order": "3.1.11", ...}
 
-# Generate reports
+# Generate reports (each model's description is included)
 print(disco.generate_capabilities_report(output_format="markdown"))
 disco.generate_ai_index("blesta_api_index.jsonl")  # returns entry count
 ```
+
+Model descriptions are copied verbatim from the class docblock in the Blesta
+release, as phpDoc writes it: the text before the first `@` tag. Upstream
+quality varies. Some describe the model in full (`Accounts`), many only name
+the class (`Actions`, `SupportManagerTickets model`), and a few plugin models
+have no class docblock at all, so their description is `""`.
 
 Custom schema paths (defaults to bundled schemas):
 
