@@ -33,24 +33,40 @@ jobs:
       # source-docs.blesta.com stops at 5.13, so schemas are extracted from the
       # PHP source of a Blesta release. Download links carry a per-release ID
       # (see https://www.blesta.com/features/developers/), so the URL is
-      # configured rather than derived from a version number.
-      - name: Resolve release URL
+      # configured rather than derived from a version number. Bump the
+      # BLESTA_RELEASE_URL repo variable (and BLESTA_RELEASE_SHA256, from the
+      # release announcement) when Blesta ships a new release.
+      - name: Download release
+        id: release
         env:
           RELEASE_URL: ${{ inputs.release_url || vars.BLESTA_RELEASE_URL }}
+          # The published SHA256 belongs to the configured release only, so an
+          # explicit release_url input is not checked against it.
+          RELEASE_SHA256: ${{ !inputs.release_url && vars.BLESTA_RELEASE_SHA256 || '' }}
         run: |
           if [ -z "$RELEASE_URL" ]; then
-            echo "::error::Set the BLESTA_RELEASE_URL repo variable or pass release_url"
-            exit 1
+            echo "::warning::No Blesta release configured: set the BLESTA_RELEASE_URL repo variable or pass release_url. Skipping the refresh."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            exit 0
           fi
           curl -fsSL -o "$RUNNER_TEMP/blesta.zip" "$RELEASE_URL"
+          if [ -n "$RELEASE_SHA256" ]; then
+            echo "$RELEASE_SHA256  $RUNNER_TEMP/blesta.zip" | sha256sum --check --strict
+          else
+            echo "::notice::BLESTA_RELEASE_SHA256 not set; the download is not checksum-verified."
+          fi
+          echo "skip=false" >> "$GITHUB_OUTPUT"
 
       - name: Run core schema extractor
+        if: steps.release.outputs.skip == 'false'
         run: uv run python -m tools.extract_schema --source "$RUNNER_TEMP/blesta.zip"
 
       - name: Run plugin schema extractor
+        if: steps.release.outputs.skip == 'false'
         run: uv run python -m tools.extract_plugin_schema --source "$RUNNER_TEMP/blesta.zip"
 
       - name: Open PR if schemas changed
+        if: steps.release.outputs.skip == 'false'
         uses: peter-evans/create-pull-request@v6
         with:
           commit-message: "chore(schemas): automated weekly refresh"
