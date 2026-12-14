@@ -12,15 +12,16 @@ Specific to blesta_sdk:
   `Co-Authored-By` lines and no AI or tool credit, in commits, pull requests
   or files.
 - Agents open the pull request and stop. John merges.
-- There is no `flake.nix` yet; adding one is its own follow-up. Until then the
-  `just` commands run directly with `uv`.
+- The dev shell is `nix develop` (`flake.nix`: Python 3.13 to match
+  `.python-version`, uv, just, git). It pins `UV_PYTHON` to the Nix Python and
+  sets `UV_PYTHON_DOWNLOADS=never`.
 - [CLAUDE.md](CLAUDE.md) holds the detailed architecture, conventions, testing
   and release notes for this SDK.
 
 ## Commands
 
-`just setup`, `just dev`, `just check`, `just test`, `just build`, run
-directly with `uv` (no `flake.nix` yet). See `justfile`.
+Inside `nix develop`: `just setup`, `just dev`, `just check`, `just test`,
+`just build`, `just deploy <env>`. See `justfile`.
 
 ## Layout specific to this repository
 

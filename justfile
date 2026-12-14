@@ -1,6 +1,6 @@
-# The standard commands (jwogrady/logos CONVENTIONS.md §9). There is no
-# flake.nix yet, so these run directly with uv. A command with nothing to do
-# keeps its recipe and says so.
+# The standard commands (jwogrady/logos CONVENTIONS.md §9). Run them inside
+# `nix develop` (flake.nix), which provides python, uv and just. A command
+# with nothing to do keeps its recipe and says so.
 
 # List the commands
 default:
