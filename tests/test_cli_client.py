@@ -382,3 +382,45 @@ def test_subprocess_gets_no_shell():
     assert isinstance(argv, list)
     assert run.call_args.kwargs.get("shell", False) is False
     assert argv[-1] == "id=1%3B+rm+-rf+%2F"
+
+
+def test_ssh_passes_shell_metacharacters_literally(fake: Path):
+    """The remote command is quoted for sh, so nothing in it is interpreted."""
+    marker = fake / "pwned"
+    index = f"/blesta/it's here; touch {marker} #/index.php"
+    user = f"$(touch {marker})`touch {marker}`"
+    api = BlestaCLIRequest(index, user, "s3cret key", ssh="deploy@billing")
+
+    response = api.post("clients", "create", {"vars": {"name": "a\nb; touch x"}})
+
+    assert response.status_code == 200
+    assert response.data["index"] == index
+    assert response.data["user"] == user
+    assert not marker.exists()
+
+
+def test_ssh_destination_cannot_become_an_option(fake: Path):
+    local(ssh="-oProxyCommand=touch pwned").get("companies", "getAll")
+
+    ssh_argv = (fake / "ssh.log").read_text().split()
+    assert ssh_argv.index("--") < ssh_argv.index("-oProxyCommand=touch")
+
+
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        {"index_path": "/blesta/index.php\0x"},
+        {"user": "api\0"},
+        {"key": "k\0"},
+        {"php": ["sudo", "php\0"]},
+        {"ssh": "host\0"},
+        {"ssh_options": ["-p", "22\0"]},
+        {"ssh_command": "ssh\0"},
+    ],
+)
+def test_nul_bytes_are_rejected(kwargs):
+    args = {"index_path": "/blesta/index.php", "user": "api", "key": "k", **kwargs}
+    with pytest.raises(ValueError, match="NUL"):
+        BlestaCLIRequest(
+            args.pop("index_path"), args.pop("user"), args.pop("key"), **args
+        )

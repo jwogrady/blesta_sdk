@@ -549,7 +549,7 @@ api = BlestaCLIRequest(
     ssh_options=["-p", "2222", "-i", "~/.ssh/blesta"],
     # Run Blesta as the web server's user, as its cron does, so cache and
     # log files keep the right owner
-    php=["sudo", "-u", "nobody", "/usr/local/lsws/lsphp82/bin/php"],
+    php=["sudo", "-n", "-u", "nobody", "/usr/local/lsws/lsphp82/bin/php"],
 )
 
 clients = api.get_all("clients", "getList", {"status": "active"})
@@ -568,6 +568,12 @@ How it differs from HTTP:
   on that machine can see it in `ps` while a request runs. Over SSH, the command goes to the remote
   shell on stdin, so the key never appears on the local command line. Run it as a user you trust on
   that host.
+- **No shell runs locally.** `php` (or `ssh`) is started from an argument list, never a shell string.
+  Over SSH the remote command is quoted for `sh` with `shlex`, so quotes, `;`, `$()` and the like in
+  the path, user, key or parameters reach PHP literally. NUL bytes in any argument raise `ValueError`.
+- **`php` can be a command.** Pass a list such as `["sudo", "-n", "-u", "nobody", "php"]` to run
+  Blesta as the web server's user. Nothing can answer a password prompt, so use `sudo -n` with a
+  `NOPASSWD` rule for that command; without one, sudo fails at once instead of waiting.
 
 ## Sync vs Async
 

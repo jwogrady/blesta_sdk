@@ -131,8 +131,11 @@ class BlestaCLIRequest(BlestaRequest):
     :param user: API username.
     :param key: API key.
     :param php: The PHP executable, or a command list that ends with it,
-        such as ``["sudo", "-u", "nobody", "/usr/local/lsws/lsphp82/bin/php"]``
-        to run Blesta as the web server's user, as its cron does.
+        such as ``["sudo", "-n", "-u", "nobody", "/usr/local/lsws/lsphp82/bin/php"]``
+        to run Blesta as the web server's user, as its cron does. Nothing
+        can answer a password prompt, so ``sudo`` needs ``-n`` and a
+        ``NOPASSWD`` rule. Each item is passed as one argument; no shell
+        parses it.
         Defaults to ``"php"``.
     :param ssh: SSH destination (``user@host`` or a ``~/.ssh/config``
         alias). ``None`` runs ``php`` locally.
@@ -170,6 +173,12 @@ class BlestaCLIRequest(BlestaRequest):
         self.ssh = ssh
         self.ssh_options = list(ssh_options)
         self.ssh_command = ssh_command
+        for value in (index_path, user, key, ssh or "", ssh_command, *self.php):
+            if "\0" in value:
+                raise ValueError("arguments cannot contain NUL bytes")
+        for value in self.ssh_options:
+            if "\0" in value:
+                raise ValueError("arguments cannot contain NUL bytes")
         self.timeout = timeout
         self.raise_on_error = raise_on_error
         self.max_retries = 0
