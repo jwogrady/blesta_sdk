@@ -275,7 +275,8 @@ class AsyncBlestaRequest:
                 elif action == "PUT":
                     response = await self.client.put(url, json=args)
                 elif action == "DELETE":
-                    response = await self.client.delete(url, json=args)
+                    # httpx.AsyncClient.delete() takes no body; request() does.
+                    response = await self.client.request("DELETE", url, json=args)
                 else:
                     raise ValueError("Invalid HTTP action specified.")
 
