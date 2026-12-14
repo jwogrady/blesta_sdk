@@ -292,6 +292,20 @@ response = api.get("clients", "getList", {"status": "active"})
 df = response.to_dataframe()
 ```
 
+### Coercing Response Values
+
+Blesta sends lists as index-keyed objects, numbers as strings (`"1234.5600"`, or `"$1,234.56"` in report CSVs) and unset dates as `"0000-00-00 00:00:00"`. `blesta_sdk.coerce` normalises them without raising:
+
+```python
+from blesta_sdk.coerce import as_float, as_list, blesta_date
+
+for invoice in as_list(response.data):
+    total = as_float(invoice["total"])
+    closed = blesta_date(invoice["date_closed"])  # None while open
+```
+
+See [`docs/reference/coerce.md`](https://github.com/jwogrady/blesta_sdk/blob/main/docs/reference/coerce.md) for every function and edge case.
+
 ### Connection Pool Tuning
 
 For high-throughput workloads (pagination, batch extraction), tune the connection pool:
