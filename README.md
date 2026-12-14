@@ -337,6 +337,19 @@ with BlestaRequest("https://your-blesta-domain.com/api", "user", "key") as api:
 # session is closed automatically
 ```
 
+### Read-Only Mode
+
+`read_only=True` on any client (or `--read-only` / `BLESTA_READ_ONLY=1` for the CLI and MCP
+server) refuses every write with `BlestaReadOnlyError` before a request is sent; reads,
+pagination, counts and reports work unchanged. See
+[Read-Only Mode](docs/reference/sdk.md#read-only-mode).
+
+```python
+api = BlestaRequest(url, user, key, read_only=True)
+api.get_all("invoices", "getList")         # fine
+api.post("clients", "create", {...})       # raises BlestaReadOnlyError
+```
+
 ## Error Handling
 
 By default, all request methods return a `BlestaResponse` — no exceptions are raised for HTTP
@@ -807,7 +820,7 @@ See [`docs/reference/mcp.md`](https://github.com/jwogrady/blesta_sdk/blob/main/d
 
 ## API Reference
 
-### `BlestaRequest(url, user, key, timeout=30, max_retries=0, retry_mutations=False, pool_connections=10, pool_maxsize=10, auth_method="basic", raise_on_error=False, allow_http=False, discovery=None)`
+### `BlestaRequest(url, user, key, timeout=30, max_retries=0, retry_mutations=False, pool_connections=10, pool_maxsize=10, auth_method="basic", raise_on_error=False, allow_http=False, discovery=None, read_only=False)`
 
 | Method | Description |
 |---|---|
@@ -832,7 +845,7 @@ See [`docs/reference/mcp.md`](https://github.com/jwogrady/blesta_sdk/blob/main/d
 
 Supports context manager (`with BlestaRequest(...) as api:`).
 
-### `AsyncBlestaRequest(url, user, key, timeout=30, max_retries=0, retry_mutations=False, max_connections=10, max_keepalive_connections=10, max_concurrency=10, auth_method="basic", raise_on_error=False, allow_http=False, discovery=None)`
+### `AsyncBlestaRequest(url, user, key, timeout=30, max_retries=0, retry_mutations=False, max_connections=10, max_keepalive_connections=10, max_concurrency=10, auth_method="basic", raise_on_error=False, allow_http=False, discovery=None, read_only=False)`
 
 Same methods as `BlestaRequest`, all `async`. Additional async-specific methods:
 
@@ -845,13 +858,13 @@ Same methods as `BlestaRequest`, all `async`. Additional async-specific methods:
 
 In concurrent contexts, `get_last_request()` returns the last request for the current asyncio task only.
 
-### `BlestaCLIRequest(index_path, user, key, *, php="php" | [command...], ssh=None, ssh_options=(), ssh_command="ssh", timeout=30, raise_on_error=False, discovery=None)`
+### `BlestaCLIRequest(index_path, user, key, *, php="php" | [command...], ssh=None, ssh_options=(), ssh_command="ssh", timeout=30, raise_on_error=False, discovery=None, read_only=False)`
 
 Same methods as `BlestaRequest`, run through Blesta's PHP CLI locally or over SSH (see
 [PHP CLI Client](#php-cli-client)). `get_last_request()` returns the CLI URI
 (`api/clients/getList.json`) as `"url"`. Supports context manager.
 
-### `BlestaEnvConfig(env, *, url=None, user=None, key=None)`
+### `BlestaEnvConfig(env, *, url=None, user=None, key=None, auth_method=None, read_only=None)`
 
 Resolves Blesta credentials for a named deployment environment.
 
@@ -861,6 +874,7 @@ Resolves Blesta credentials for a named deployment environment.
 | `url` | API base URL — falls back to `BLESTA_{ENV}_URL` env var |
 | `user` | API user — falls back to `BLESTA_{ENV}_USER` env var |
 | `key` | API key — falls back to `BLESTA_{ENV}_KEY` env var |
+| `read_only` | Build read-only clients — falls back to `BLESTA_{ENV}_READ_ONLY`, then `False` |
 
 Raises `ValueError` if `env` is not recognized, or if any credential cannot be resolved.
 
@@ -870,6 +884,7 @@ Raises `ValueError` if `env` is not recognized, or if any credential cannot be r
 | `env` | The environment name |
 | `url` | Resolved API base URL |
 | `user` | Resolved API user |
+| `read_only` | Whether `client()` builds read-only clients |
 
 ### `BlestaDiscovery(core_schema_path=None, plugin_schema_path=None)`
 
@@ -909,6 +924,7 @@ Raises `ValueError` if `env` is not recognized, or if any credential cannot be r
 | `BlestaAuthError` | 401 / 403 |
 | `BlestaRateLimitError` | 429 (`.retry_after` attribute) |
 | `BlestaServerError` | 500–599 |
+| `BlestaReadOnlyError` | Write refused by a `read_only=True` client; nothing sent (`.model`, `.method`, `.action`) |
 | `PaginationError` | Pagination failure with `on_error="raise"` (`.page`, `.status_code`, `.partial_items`) |
 
 ### `__version__`

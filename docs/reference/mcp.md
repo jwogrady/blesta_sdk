@@ -21,6 +21,7 @@ Set the following environment variables before starting the server:
 | `BLESTA_API_KEY` | Yes | API key |
 | `BLESTA_AUTH_METHOD` | No | `basic` (default) or `header` |
 | `BLESTA_ALLOW_HTTP` | No | `true` to permit `http://` URLs (local/dev only) |
+| `BLESTA_READ_ONLY` | No | `1`/`true`/`yes`/`on` to run read-only (see [Read-only mode](#read-only-mode)) |
 
 Credentials are read **at call time** — you can restart the server with different env vars
 to point at a different Blesta instance.
@@ -331,6 +332,22 @@ The MCP server is a thin adapter over `blesta_sdk.core`. It does not provide:
 
 For billing mutations, always verify the method spec first with `blesta_get_method_spec`,
 confirm the action with the user, and implement a ledger pattern for migrations.
+
+### Read-only mode
+
+Set `BLESTA_READ_ONLY=1` in the server's environment to make every tool read-only. Clients the
+server builds are `read_only=True` (see [Read-Only Mode](sdk.md#read-only-mode)), so
+`blesta_call` refuses `POST`, `PUT` and `DELETE`, and a `GET` to a method that writes, before
+any request is sent, and returns:
+
+```json
+{"ok": false, "error": "Read-only client refused POST clients/create: POST is a write. No request was sent."}
+```
+
+`blesta_call` is the only tool that can write; the other tools only read and work unchanged.
+The server's instructions tell the agent it is read-only. The variable is read when the
+server starts (for the instructions) and on each tool call (for the client). An unrecognised
+value fails closed: the server refuses to start, and tool calls return an error.
 
 ### Read-heavy use case
 

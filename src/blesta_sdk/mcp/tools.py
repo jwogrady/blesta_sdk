@@ -36,7 +36,9 @@ def _call_handler(
     HTTP method is inferred from the bundled schema when *action* is omitted.
     Pass ``action="POST"``, ``"PUT"``, or ``"DELETE"`` explicitly for mutating
     operations.  Mutations are **not idempotent** — the caller is responsible
-    for deduplication and ledger tracking.
+    for deduplication and ledger tracking.  With ``BLESTA_READ_ONLY`` set,
+    writes return ``{"ok": false, "error": "Read-only client refused ..."}``
+    and nothing is sent.
 
     :param model: API model name (e.g. ``"Clients"``).
     :param method: API method name (e.g. ``"getList"``).
@@ -267,7 +269,8 @@ TOOL_REGISTRY: list[tuple[str, Any, str]] = [
             "Invoke a single Blesta API method. HTTP method is inferred from the "
             "schema when action is omitted. For mutations (POST/PUT/DELETE), pass "
             "action explicitly. Mutations are not idempotent — the caller is "
-            "responsible for deduplication."
+            "responsible for deduplication. When the server runs with "
+            "BLESTA_READ_ONLY, writes are refused before any request is sent."
         ),
     ),
     (

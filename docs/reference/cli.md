@@ -26,6 +26,7 @@ Optional overrides:
 
 ```env
 BLESTA_AUTH_METHOD=header    # "basic" (default) or "header"
+BLESTA_READ_ONLY=1           # refuse writes (see Read-Only Mode)
 ```
 
 Generate API credentials in Blesta under **Settings > System > API Access**.
@@ -185,6 +186,32 @@ fields (API keys, passwords, tokens) automatically redacted as `"***"`.
 
 ---
 
+## Read-Only Mode
+
+`--read-only` (before the subcommand) or `BLESTA_READ_ONLY=1` builds a read-only client:
+writes are refused before any request is sent. Either one is enough; the flag cannot be
+turned off by the variable.
+
+```bash
+blesta --read-only call clients getList --param status=active   # works
+blesta --read-only call clients create --param first_name=Ada    # refused
+BLESTA_READ_ONLY=1 blesta --model clients --method edit --action PUT   # refused (legacy mode)
+```
+
+A refused write prints a JSON error and exits with code 1:
+
+```json
+{"error": "Read-only client refused POST clients/create: POST is a write. No request was sent."}
+```
+
+`call --action POST|PUT|DELETE` is always refused, and so is a `GET` to a method the schema or
+its name marks as a write. `extract`, `report` and `discover` only read. See
+[Read-Only Mode](sdk.md#read-only-mode) in the SDK reference for the exact rules.
+`BLESTA_READ_ONLY` accepts `1`/`true`/`yes`/`on` or `0`/`false`/`no`/`off`; any other value
+is an error, so a typo never leaves writes enabled.
+
+---
+
 ## Output and Errors
 
 All output is JSON to stdout. Errors produce a JSON error object on stdout and exit with
@@ -211,5 +238,6 @@ blesta extract clients getList --format jsonl | jq '.id'
 | `BLESTA_API_KEY` | Yes | — | API key |
 | `BLESTA_AUTH_METHOD` | No | `basic` | `basic` or `header` |
 | `BLESTA_ALLOW_HTTP` | No | unset | Set to `1`, `true`, `yes`, or `on` to permit `http://` base URLs (local/dev only; HTTPS is enforced by default) |
+| `BLESTA_READ_ONLY` | No | unset | `1`/`true`/`yes`/`on` to refuse writes, like `--read-only`; `0`/`false`/`no`/`off` or unset for the default; anything else is an error |
 
 See the [SDK reference](sdk.md) for the full programmatic API reference.

@@ -57,7 +57,7 @@ def run(args: argparse.Namespace) -> None:
 
     extra_vars = parse_params(args.params)
 
-    api = _build_cli_client()
+    api = _build_cli_client(read_only=getattr(args, "read_only", False))
 
     response = api.get_report(
         args.report_type,
