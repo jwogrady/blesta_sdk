@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# SPDX-FileCopyrightText: 2026 John W. O'Grady
 """Locate and read a Blesta release (directory, zip, or zip URL).
 
 Shared by both schema extractors when parsing PHP source directly from a

@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# SPDX-FileCopyrightText: 2026 John W. O'Grady
 """Core HTTP client, response parsing, and shared helpers for blesta_sdk."""
 
 from __future__ import annotations

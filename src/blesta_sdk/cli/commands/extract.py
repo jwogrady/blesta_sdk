@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# SPDX-FileCopyrightText: 2026 John W. O'Grady
 """``blesta extract`` subcommand — paginate and dump all records."""
 
 from __future__ import annotations

@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: AGPL-3.0-only
+# SPDX-FileCopyrightText: 2026 John W. O'Grady
 """Live benchmark: three approaches to fetching all transactions.
 
 Requires valid .env credentials. Run directly:

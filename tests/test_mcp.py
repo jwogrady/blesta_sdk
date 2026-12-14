@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# SPDX-FileCopyrightText: 2026 John W. O'Grady
 """Tests for the blesta_sdk.mcp package.
 
 The mcp package requires Python >=3.10 and has optional extra dependencies.

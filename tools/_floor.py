@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# SPDX-FileCopyrightText: 2026 John W. O'Grady
 """A floor on how little an extractor is allowed to produce.
 
 Why this exists (issue #111): both extractors swallow every per-model failure as

@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# SPDX-FileCopyrightText: 2026 John W. O'Grady
 """MCP prompt templates for the Blesta SDK server.
 
 Prompts help AI agents understand how to use the Blesta SDK tools

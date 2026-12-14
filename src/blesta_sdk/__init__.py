@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# SPDX-FileCopyrightText: 2026 John W. O'Grady
 """Python SDK and CLI for the Blesta billing platform REST API."""
 
 from typing import TYPE_CHECKING

@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# SPDX-FileCopyrightText: 2026 John W. O'Grady
 """Internal CLI entry point for the ``blesta`` command.
 
 This module is not part of the public API and may change without notice.

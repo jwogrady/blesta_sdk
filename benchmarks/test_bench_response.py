@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# SPDX-FileCopyrightText: 2026 John W. O'Grady
 """Benchmarks for BlestaResponse parsing — pure CPU, no network.
 
 Measures JSON parsing, CSV parsing, DataFrame conversion, and
