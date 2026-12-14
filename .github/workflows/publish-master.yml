@@ -5,6 +5,12 @@
 # Called by release-please.yml when a release is created (a release made with
 # GITHUB_TOKEN starts no other workflow), or run by hand on an existing tag.
 # The first run creates master as a root commit.
+#
+# master's ruleset ("master: append-only release snapshots") lets only deploy
+# keys update the branch, so this pushes over SSH with the publish-master
+# deploy key (secret PUBLISH_MASTER_DEPLOY_KEY; the key pair lives in
+# 1Password, vault status26, item "blesta_sdk publish-master deploy key").
+# GITHUB_TOKEN cannot push to master.
 name: publish-master
 
 on:
@@ -17,6 +23,9 @@ on:
         type: string
         required: false
         default: ""
+    secrets:
+      PUBLISH_MASTER_DEPLOY_KEY:
+        required: true
   workflow_dispatch:
     inputs:
       tag:
@@ -35,9 +44,12 @@ jobs:
   snapshot:
     runs-on: ubuntu-latest
     steps:
+      # With ssh-key, checkout talks to GitHub over SSH and leaves the key
+      # configured, so the fetch and push below use the deploy key.
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
         with:
           fetch-depth: 0
+          ssh-key: ${{ secrets.PUBLISH_MASTER_DEPLOY_KEY }}
 
       - name: Commit the tag's files onto master
         env:
@@ -51,6 +63,12 @@ jobs:
 
           # The tag may be newer than the checkout's fetch; fetch it explicitly.
           git fetch --no-tags origin "+refs/tags/$TAG:refs/tags/$TAG"
+
+          # Fail early if the key cannot write: a dry-run push still opens
+          # git-receive-pack, which GitHub refuses to read-only keys.
+          if git rev-parse -q --verify refs/remotes/origin/master >/dev/null; then
+            git push --dry-run origin refs/remotes/origin/master:refs/heads/master
+          fi
           tree=$(git rev-parse "refs/tags/$TAG^{tree}")
 
           # Manual runs pass no notes; use the GitHub release body (the
