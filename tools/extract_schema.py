@@ -9,6 +9,11 @@ and return types. Two sources:
   ``manifest.json``.
 - default: the phpDocumentor-generated HTML at https://source-docs.blesta.com/
 
+Must be run as a module, not as a file path. This module imports
+``tools._classify``, and invoking the file directly puts ``tools/`` itself on
+``sys.path`` instead of the repo root, so that form fails with
+``ModuleNotFoundError: No module named 'tools'``.
+
 Usage::
 
     uv run python -m tools.extract_schema --source path/to/blesta-6.0.4.zip
@@ -504,7 +509,10 @@ def main() -> None:
         "--output",
         type=Path,
         default=DEFAULT_OUTPUT,
-        help="Output JSON file path (default: schemas/blesta_api_schema.json)",
+        help=(
+            "Output JSON file path "
+            "(default: src/blesta_sdk/schemas/blesta_api_schema.json)"
+        ),
     )
     parser.add_argument(
         "--dry-run",
