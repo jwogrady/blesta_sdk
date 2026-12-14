@@ -491,7 +491,7 @@ disco.generate_ai_index("blesta_api_index.jsonl")
 Plugin models use the `plugin.model` key, the same dot notation as the API URL
 (`support_manager.support_manager_tickets`). Support Manager's ticket surface,
 and what its API does not document, is in
-[docs/reference/support-manager.md](docs/reference/support-manager.md).
+[docs/reference/support-manager.md](https://github.com/jwogrady/blesta_sdk/blob/main/docs/reference/support-manager.md).
 
 ## Async Client
 
@@ -688,7 +688,7 @@ Key rules:
 - Do **not** assume a failed POST means no record was created.
 - Do **not** run bulk creates in parallel without a distributed lock.
 
-See [`docs/migration.md`](docs/migration.md) for full patterns with code examples.
+See [`docs/explanation/migration-idempotency.md`](https://github.com/jwogrady/blesta_sdk/blob/main/docs/explanation/migration-idempotency.md) for full patterns with code examples.
 
 ## CLI
 
@@ -741,7 +741,7 @@ blesta discover spec clients getList
 
 Output is JSON to stdout. On errors, the error dict is printed as JSON and the process exits with code 1.
 
-See [`CLI_USAGE.md`](CLI_USAGE.md) for the full CLI reference.
+See [`docs/reference/cli.md`](https://github.com/jwogrady/blesta_sdk/blob/main/docs/reference/cli.md) for the full CLI reference.
 
 ## MCP Server
 
@@ -803,7 +803,7 @@ Or register it in your MCP client configuration (e.g. Claude Desktop / Claude Co
 | `blesta://capabilities/markdown` | API capabilities report (Markdown) |
 | `blesta://capabilities/json` | API capabilities report (JSON) |
 
-See [`MCP_USAGE.md`](MCP_USAGE.md) for the full MCP server reference.
+See [`docs/reference/mcp.md`](https://github.com/jwogrady/blesta_sdk/blob/main/docs/reference/mcp.md) for the full MCP server reference, and [`docs/how-to/connect-an-mcp-client.md`](https://github.com/jwogrady/blesta_sdk/blob/main/docs/how-to/connect-an-mcp-client.md) to register it with Claude Code or Claude Desktop.
 
 ## API Reference
 

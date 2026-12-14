@@ -23,8 +23,8 @@ summarises them. Where they differ, CONVENTIONS.md wins.
 
 ## Diátaxis
 
-Docs are split by what the reader is doing: `tutorials/` (learning),
-`how-to/` (doing a task), `reference/` (looking something up), `explanation/`
+Docs are split by what the reader is doing: `tutorials/` (learning; not
+created until there is one), `how-to/` (doing a task), `reference/` (looking something up), `explanation/`
 (understanding). A page belongs to one quadrant; if it mixes two, split it.
 This page is reference.
 

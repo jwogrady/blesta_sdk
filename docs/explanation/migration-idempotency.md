@@ -140,4 +140,4 @@ api = BlestaRequest(url, user, key, raise_on_error=True)
 This surfaces Blesta validation errors immediately rather than returning
 HTTP 200 responses that contain `{"errors": {...}}` in the body.
 
-See also: [SDK_USAGE.md](../SDK_USAGE.md)
+See also: the [SDK reference](../reference/sdk.md)
