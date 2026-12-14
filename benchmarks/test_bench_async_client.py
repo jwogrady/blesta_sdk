@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# SPDX-FileCopyrightText: 2026 John O'Grady
+# SPDX-FileCopyrightText: 2026 John W. O'Grady
 """Benchmarks for AsyncBlestaRequest — mocked network, measures SDK overhead.
 
 Mirrors test_bench_client.py for the async client. Uses asyncio.run()

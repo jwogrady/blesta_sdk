@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# SPDX-FileCopyrightText: 2026 John O'Grady
+# SPDX-FileCopyrightText: 2026 John W. O'Grady
 """Classify Blesta API methods by HTTP verb and category.
 
 Provides prefix-based inference for ``http_method`` (GET/POST/PUT/DELETE)

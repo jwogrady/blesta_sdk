@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# SPDX-FileCopyrightText: 2026 John O'Grady
+# SPDX-FileCopyrightText: 2026 John W. O'Grady
 """MCP resource registrations for the Blesta SDK server.
 
 Resources expose read-only data about the API schema and capabilities.

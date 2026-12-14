@@ -1,12 +1,12 @@
 # Contributing to blesta_sdk
 
 Thanks for wanting to help. blesta_sdk is licensed under
-[GNU AGPL-3.0-only](LICENSE) and maintained by John O'Grady.
+[GNU AGPL-3.0-only](LICENSE) and maintained by John W. O'Grady.
 
 ## Contributor licence agreement
 
 Before your first pull request can be merged you must sign a contributor
-licence agreement (CLA). It grants John O'Grady the right to relicense your
+licence agreement (CLA). It grants John W. O'Grady the right to relicense your
 contribution, which is what lets Status26 offer a commercial licence
 alongside the AGPL. A sign-off (DCO) is not enough.
 
@@ -39,7 +39,7 @@ New Python files start with the SPDX header (a test checks for it):
 
 ```python
 # SPDX-License-Identifier: AGPL-3.0-only
-# SPDX-FileCopyrightText: 2026 John O'Grady
+# SPDX-FileCopyrightText: 2026 John W. O'Grady
 ```
 
 Don't bump the version or edit `CHANGELOG.md` or

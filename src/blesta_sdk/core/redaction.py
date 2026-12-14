@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# SPDX-FileCopyrightText: 2026 John O'Grady
+# SPDX-FileCopyrightText: 2026 John W. O'Grady
 """Shared redaction helpers for debug-safe request metadata.
 
 This module is intentionally small and transport-agnostic so both the sync

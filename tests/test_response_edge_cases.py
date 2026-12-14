@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# SPDX-FileCopyrightText: 2026 John O'Grady
+# SPDX-FileCopyrightText: 2026 John W. O'Grady
 """Regression tests for BlestaResponse parsing edge cases.
 
 Covers adversarial inputs that previously caused AttributeError,

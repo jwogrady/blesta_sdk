@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# SPDX-FileCopyrightText: 2026 John O'Grady
+# SPDX-FileCopyrightText: 2026 John W. O'Grady
 """Every Python source file carries the SPDX licence and copyright lines.
 
 jwogrady/logos CONVENTIONS.md §18: each source file in ``src/``, ``tools/``,
@@ -18,7 +18,7 @@ ROOT = Path(__file__).resolve().parent.parent
 SOURCE_DIRS = ("src", "tools", "tests", "benchmarks")
 HEADER = [
     "# SPDX-License-Identifier: AGPL-3.0-only",
-    "# SPDX-FileCopyrightText: 2026 John O'Grady",
+    "# SPDX-FileCopyrightText: 2026 John W. O'Grady",
 ]
 _PREAMBLE = re.compile(r"^#!|^#.*coding[:=]")
 

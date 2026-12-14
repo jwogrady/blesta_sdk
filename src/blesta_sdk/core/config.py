@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# SPDX-FileCopyrightText: 2026 John O'Grady
+# SPDX-FileCopyrightText: 2026 John W. O'Grady
 """Environment-keyed configuration for dev/stage/live Blesta deployments.
 
 Provides :class:`BlestaEnvConfig` which resolves credentials from constructor
