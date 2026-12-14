@@ -14,9 +14,13 @@ setup:
 dev:
     @echo "dev: nothing to run — this is a library, not a service"
 
-# Lint, format, types: fast, no network
+# Lint, format, types: fast, no network. pyright runs the copy bundled in its
+# wheel on the node in PATH (flake.nix in the dev shell, the runner's in CI);
+# PYRIGHT_PYTHON_IGNORE_WARNINGS skips its PyPI "newer version" lookup, since
+# uv.lock pins the version.
 check:
     uv run ruff check src/ tests/ tools/ && uv run black --check src/ tests/ tools/
+    PYRIGHT_PYTHON_IGNORE_WARNINGS=1 uv run pyright
 
 # The test suite
 test:

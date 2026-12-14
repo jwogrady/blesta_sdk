@@ -895,7 +895,9 @@ class TestPreviousModelCount:
 
     def test_committed_schema(self):
         """The real committed schema is a usable baseline."""
-        assert previous_model_count(SCHEMA_PATH) >= 60
+        count = previous_model_count(SCHEMA_PATH)
+        assert count is not None
+        assert count >= 60
 
 
 class TestEnforceModelFloor:

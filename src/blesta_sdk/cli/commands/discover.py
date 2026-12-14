@@ -8,7 +8,7 @@ if TYPE_CHECKING:
     import argparse
 
 
-def add_parser(subparsers: argparse.Action) -> None:
+def add_parser(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
     """Register the ``discover`` subcommand on *subparsers*.
 
     :param subparsers: Subparser action from the parent parser.

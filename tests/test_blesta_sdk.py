@@ -102,7 +102,7 @@ def test_submit_invalid_action(blesta_request):
     # Intentional type violation: passing a string not in the Literal type
     # to verify the runtime ValueError guard.
     with pytest.raises(ValueError):
-        blesta_request.submit("clients", "getList", {}, "INVALID")  # type: ignore[arg-type]
+        blesta_request.submit("clients", "getList", {}, "INVALID")
 
 
 def test_request_exception(blesta_request):
@@ -113,6 +113,7 @@ def test_request_exception(blesta_request):
 
     assert isinstance(response, BlestaResponse)
     assert response.status_code == 0
+    assert response.raw is not None
     assert "Error" in response.raw
 
 
@@ -173,8 +174,9 @@ def test_default_pool_settings():
     """Default pool_connections and pool_maxsize are 10."""
     api = BlestaRequest("https://example.com/api", "user", "key")
     adapter = api.session.get_adapter("https://example.com")
-    assert adapter._pool_connections == 10
-    assert adapter._pool_maxsize == 10
+    assert isinstance(adapter, HTTPAdapter)
+    assert vars(adapter)["_pool_connections"] == 10
+    assert vars(adapter)["_pool_maxsize"] == 10
 
 
 def test_custom_pool_settings():
@@ -187,8 +189,9 @@ def test_custom_pool_settings():
         pool_maxsize=20,
     )
     adapter = api.session.get_adapter("https://example.com")
-    assert adapter._pool_connections == 5
-    assert adapter._pool_maxsize == 20
+    assert isinstance(adapter, HTTPAdapter)
+    assert vars(adapter)["_pool_connections"] == 5
+    assert vars(adapter)["_pool_maxsize"] == 20
 
 
 def test_http_adapter_mounted():
@@ -306,6 +309,7 @@ def test_errors_returns_none_on_success():
 def test_errors_invalid_json():
     response = BlestaResponse("Invalid JSON", 200)
     err = response.errors()
+    assert err is not None
     assert "Invalid JSON response:" in err["error"]
 
 
@@ -348,6 +352,7 @@ def test_csv_data_parses_correctly():
     csv_text = '"id","name","amount"\n"1","John","100.00"\n"2","Jane","200.00"\n'
     response = BlestaResponse(csv_text, 200)
     data = response.csv_data
+    assert data is not None
     assert len(data) == 2
     assert data[0] == {"id": "1", "name": "John", "amount": "100.00"}
     assert data[1] == {"id": "2", "name": "Jane", "amount": "200.00"}
@@ -2194,6 +2199,7 @@ def test_report_series_no_csv_mutation():
 
     # Verify original BlestaResponse csv_data is not mutated
     original = BlestaResponse(csv_text, 200)
+    assert original.csv_data is not None
     assert "_period" not in original.csv_data[0]
 
 

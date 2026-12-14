@@ -1456,6 +1456,7 @@ async def test_async_report_series_no_csv_mutation(async_api):
     from blesta_sdk._response import BlestaResponse as BR
 
     original = BR(csv_text, 200)
+    assert original.csv_data is not None
     assert "_period" not in original.csv_data[0]
 
 
@@ -1832,6 +1833,7 @@ async def test_async_get_last_request_redacts_nested_args():
     ):
         await api.post("clients", "create", args)
     last = api.get_last_request()
+    assert last is not None
     assert last["args"] == {
         "name": "Alice",
         "auth": {"password": "***"},

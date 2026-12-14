@@ -74,8 +74,10 @@ def parse_model_list(html: str) -> list[dict[str, str]]:
 
     models = []
     for a in content.find_all("a"):
-        href = a.get("href", "")
-        if "classes/" in href:
+        href = a.get("href")
+        # bs4 types attribute values as str | list (multi-valued attrs) | None;
+        # href is always a single string when present.
+        if isinstance(href, str) and "classes/" in href:
             name = a.get_text(strip=True)
             url = f"{BASE_URL}/{href}" if not href.startswith("http") else href
             models.append({"name": name, "url": url})
@@ -94,15 +96,18 @@ def parse_class_page(html: str) -> dict[str, Any]:
     methods: dict[str, Any] = {}
 
     articles = soup.find_all(
-        "article", class_=lambda c: c and "-method" in c and "-public" in c
+        "article",
+        class_=lambda c: c is not None and "-method" in c and "-public" in c,
     )
 
     for article in articles:
-        h4 = article.find("h4", id=lambda x: x and x.startswith("method_"))
+        h4 = article.find("h4", id=lambda x: x is not None and x.startswith("method_"))
         if not h4:
             continue
 
-        method_id = h4["id"]
+        # id is single-valued (bs4 only returns lists for multi-valued attrs
+        # such as class), so str() just gives it that type.
+        method_id = str(h4["id"])
         method_name = method_id.replace("method_", "", 1)
 
         if method_name == "__construct":

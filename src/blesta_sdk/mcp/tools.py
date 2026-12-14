@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import json
 import logging
-from typing import Any
+from typing import Any, Literal
 
 from blesta_sdk.mcp.schemas import _build_client  # re-exported for test patching
 
@@ -93,7 +93,7 @@ def _extract_handler(
     try:
         target_list = json.loads(targets)
         client = _build_client()
-        results = client.extract([tuple(t) for t in target_list])  # type: ignore[arg-type]
+        results = client.extract([tuple(t) for t in target_list])
         return json.dumps({"ok": True, "data": results})
     except Exception as exc:
         logger.debug("_extract_handler error: %s", exc)
@@ -244,7 +244,10 @@ def _capabilities_report_handler(output_format: str = "markdown") -> str:
     from blesta_sdk.discovery.registry import _get_discovery
 
     disco = _get_discovery()
-    report = disco.generate_capabilities_report(output_format=output_format)  # type: ignore[arg-type]
+    # Anything other than "json" renders markdown, as generate_capabilities_report
+    # itself does; narrowing here gives the argument its declared Literal type.
+    fmt: Literal["markdown", "json"] = "json" if output_format == "json" else "markdown"
+    report = disco.generate_capabilities_report(output_format=fmt)
     return report
 
 

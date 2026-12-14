@@ -143,6 +143,7 @@ def test_get_runs_index_php_with_the_api_uri(fake: Path):
 def test_post_sends_its_method_and_params(fake: Path):
     response = local().post("plugin.model", "add", {"vars": {"a": 1}})
 
+    assert response.data is not None
     assert response.data["uri"] == "api/plugin.model/add.json"
     assert response.data["method"] == "POST"
     assert response.data["params"] == "vars%5Ba%5D=1"
@@ -151,8 +152,11 @@ def test_post_sends_its_method_and_params(fake: Path):
 def test_put_and_delete_send_their_methods(fake: Path):
     api = local()
 
-    assert api.put("clients", "edit", {"id": 1}).data["method"] == "PUT"
-    assert api.delete("clients", "delete", {"id": 1}).data["method"] == "DELETE"
+    put = api.put("clients", "edit", {"id": 1}).data
+    delete = api.delete("clients", "delete", {"id": 1}).data
+
+    assert put is not None and put["method"] == "PUT"
+    assert delete is not None and delete["method"] == "DELETE"
 
 
 def test_no_args_sends_no_params_flag(fake: Path):
@@ -166,7 +170,10 @@ def test_php_executable_is_configurable(fake: Path):
         "/srv/blesta/index.php", "api", "s3cret key", php=str(fake / "php")
     )
 
-    assert api.get("companies", "getAll").data["index"] == "/srv/blesta/index.php"
+    data = api.get("companies", "getAll").data
+
+    assert data is not None
+    assert data["index"] == "/srv/blesta/index.php"
 
 
 def test_php_can_be_a_command_such_as_sudo(fake: Path):
@@ -246,6 +253,7 @@ def test_a_blesta_crash_is_a_500_with_stderr(
     response = local().get("clients", "getList")
 
     assert response.status_code == 500
+    assert response.raw is not None
     assert "Connection refused" in response.raw
 
 
@@ -264,6 +272,7 @@ def test_missing_php_is_a_connection_error(fake: Path):
     response = api.get("clients", "getList")
 
     assert response.status_code == 0
+    assert response.raw is not None
     assert "no-such-php" in response.raw
     with pytest.raises(BlestaConnectionError):
         response.raise_for_status()
@@ -275,6 +284,7 @@ def test_timeout_is_a_connection_error(fake: Path, monkeypatch: pytest.MonkeyPat
     response = local(timeout=0.5).get("clients", "getList")
 
     assert response.status_code == 0
+    assert response.raw is not None
     assert "timed out" in response.raw
 
 
@@ -321,7 +331,13 @@ def test_context_manager_and_close():
 
 def test_invalid_action_is_rejected(fake: Path):
     with pytest.raises(ValueError):
-        local().submit("clients", "getList", {}, "PATCH")  # type: ignore[arg-type]
+        # Deliberately invalid: checks the runtime validation behind the Literal.
+        local().submit(
+            "clients",
+            "getList",
+            {},
+            "PATCH",  # pyright: ignore[reportArgumentType]
+        )
 
 
 # -- over ssh --------------------------------------------------------------
@@ -333,6 +349,7 @@ def test_ssh_runs_php_on_the_remote_host(fake: Path):
     response = api.post("clients", "create", {"vars": {"name": "O'Grady & Co"}})
 
     assert response.status_code == 200
+    assert response.data is not None
     assert response.data["uri"] == "api/clients/create.json"
     assert response.data["params"] == "vars%5Bname%5D=O%27Grady+%26+Co"
     assert php_calls(fake)[0][2:6] == ["-u", "api", "-k", "s3cret key"]
@@ -363,6 +380,7 @@ def test_ssh_that_cannot_connect_is_a_connection_error(
     response = local(ssh="deploy@billing").get("companies", "getAll")
 
     assert response.status_code == 0
+    assert response.raw is not None
     assert "Connection refused" in response.raw
 
 
@@ -394,6 +412,7 @@ def test_ssh_passes_shell_metacharacters_literally(fake: Path):
     response = api.post("clients", "create", {"vars": {"name": "a\nb; touch x"}})
 
     assert response.status_code == 200
+    assert response.data is not None
     assert response.data["index"] == index
     assert response.data["user"] == user
     assert not marker.exists()

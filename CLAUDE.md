@@ -14,7 +14,7 @@ Python SDK and CLI for the Blesta billing platform REST API. Wraps HTTP requests
 - **Build**: hatchling (via `uv`)
 - **Runtime deps**: `requests`
 - **Optional deps**: `python-dotenv` (CLI `.env` support, `pip install blesta_sdk[cli]`), `httpx` (async client, `pip install blesta_sdk[async]`)
-- **Dev tools**: pytest, pytest-cov, pytest-asyncio, pytest-benchmark, black, ruff
+- **Dev tools**: pytest, pytest-cov, pytest-asyncio, pytest-benchmark, black, ruff, pyright
 
 ## Common Commands
 
@@ -28,6 +28,7 @@ uv run pytest -m integration -v                                  # Run live inte
 uv run pytest --cov=blesta_sdk --cov-report=term-missing --cov-fail-under=97  # Coverage check
 uv run black src/ tests/ tools/                                  # Format code
 uv run ruff check src/ tests/ tools/                             # Lint
+uv run pyright                                                   # Type check (src/, tools/, tests/; config in pyproject.toml)
 uv build                                                         # Build package
 uv run pytest benchmarks/ -v --benchmark-only                   # Run benchmarks (excluded from CI)
 uv run python -m tools.extract_schema --source <blesta.zip|dir|url>         # Re-extract core schemas → src/blesta_sdk/schemas/

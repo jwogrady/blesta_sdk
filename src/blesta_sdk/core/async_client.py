@@ -12,7 +12,7 @@ import asyncio
 import contextvars
 import logging
 from collections.abc import AsyncIterator
-from typing import Any, Literal
+from typing import Any, Literal, cast
 
 import httpx
 
@@ -28,6 +28,7 @@ logger = logging.getLogger(__name__)
 DEFAULT_TIMEOUT = 30
 
 _IDEMPOTENT_METHODS = frozenset({"GET", "DELETE"})
+_HttpAction = Literal["GET", "POST", "PUT", "DELETE"]
 
 _last_request_var: contextvars.ContextVar[dict[str, Any] | None] = (
     contextvars.ContextVar("_last_request_var", default=None)
@@ -630,9 +631,9 @@ class AsyncBlestaRequest:
             target: tuple[str, str] | tuple[str, str, dict[str, Any]],
         ) -> tuple[str, list[Any]]:
             if len(target) == 3:
-                model, method, args = target  # type: ignore[misc]
+                model, method, args = target
             else:
-                model, method = target  # type: ignore[misc]
+                model, method = target
                 args = None
             key = f"{model}.{method}"
             # Paginate manually so the semaphore gates each individual
@@ -881,7 +882,9 @@ class AsyncBlestaRequest:
                         model,
                         method,
                     )
-        return await self.submit(model, method, args, action)  # type: ignore[arg-type]
+        # submit() rejects anything outside its Literal with ValueError, so an
+        # explicit action string is checked there rather than duplicated here.
+        return await self.submit(model, method, args, cast(_HttpAction, action))
 
     async def call_all(
         self,
