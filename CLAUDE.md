@@ -86,7 +86,7 @@ uv run python -m tools.extract_plugin_schema --source <blesta.zip|dir|url>  # Re
 ## Versioning
 
 - Semantic versioning (MAJOR.MINOR.PATCH), managed by [release-please](https://github.com/googleapis/release-please). **Don't bump versions or edit release entries in `CHANGELOG.md` by hand.**
-- release-please reads conventional commits on `master`, keeps a release PR open, and on merge bumps `pyproject.toml`, `uv.lock`, and `.release-please-manifest.json`, writes the `CHANGELOG.md` entry, tags `vX.Y.Z`, creates the GitHub release, and publishes to PyPI
+- release-please reads conventional commits on `main`, keeps a release PR open, and on merge bumps `pyproject.toml`, `uv.lock`, and `.release-please-manifest.json`, writes the `CHANGELOG.md` entry, tags `vX.Y.Z`, creates the GitHub release, and publishes to PyPI
 - Pre-1.0: `feat` → minor, `fix`/`perf` → patch, breaking (`!`) → minor
 - Config: `release-please-config.json`; current version: `.release-please-manifest.json`
 - `__version__` exposed at runtime via `importlib.metadata`
@@ -122,9 +122,9 @@ The `--last-request` flag (legacy mode only) returns a redacted args dict (sensi
 
 ## CI/CD
 
-- `.github/workflows/test.yml` — tests, black, ruff on push/PR to master (Python 3.9/3.12/3.13 matrix)
+- `.github/workflows/test.yml` — tests, black, ruff on push/PR to main (Python 3.9/3.12/3.13 matrix)
 - `.github/workflows/pr-title.yml` — rejects PR titles that aren't Conventional Commits
-- `.github/workflows/release-please.yml` — on push to master, maintains the release PR; when it's merged, creates the tag/release and calls `publish.yml`
+- `.github/workflows/release-please.yml` — on push to main, maintains the release PR; when it's merged, creates the tag/release and calls `publish.yml`
 - `.github/workflows/publish.yml` — reusable (called by release-please, or manual dispatch on a tag): test gate, `uv build`, `uv publish` with `PYPI_TOKEN`
 
 ## Related: Blesta Extension Dev Kit

@@ -900,4 +900,4 @@ To use the kit with Claude Code, copy or symlink its folder into your skills dir
 
 ## License
 
-[MIT](https://github.com/jwogrady/blesta_sdk/blob/master/LICENSE)
+[MIT](https://github.com/jwogrady/blesta_sdk/blob/main/LICENSE)
