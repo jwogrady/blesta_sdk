@@ -2,7 +2,7 @@ name: Release Please
 
 on:
   push:
-    branches: [master]
+    branches: [main]
 
 permissions:
   contents: read
@@ -18,7 +18,7 @@ jobs:
       tag_name: ${{ steps.release.outputs.tag_name }}
 
     steps:
-      # Opens/updates the release PR from conventional commits on master; when
+      # Opens/updates the release PR from conventional commits on main; when
       # that PR is merged, tags vX.Y.Z and creates the GitHub release.
       # Config: release-please-config.json, .release-please-manifest.json
       - uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7  # v5.0.0
