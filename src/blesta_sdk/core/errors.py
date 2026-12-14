@@ -99,3 +99,21 @@ class BlestaRateLimitError(BlestaAPIError):
 
 class BlestaServerError(BlestaError):
     """Raised on 5xx server errors."""
+
+
+class BlestaReadOnlyError(BlestaError):
+    """Raised when a client built with ``read_only=True`` is asked to write.
+
+    Raised before any request is sent, so nothing reaches Blesta.
+    ``status_code`` is ``0``.
+
+    :param model: API model of the refused request.
+    :param method: API method of the refused request.
+    :param action: HTTP method of the refused request.
+    """
+
+    def __init__(self, message: str, *, model: str, method: str, action: str) -> None:
+        super().__init__(message)
+        self.model = model
+        self.method = method
+        self.action = action

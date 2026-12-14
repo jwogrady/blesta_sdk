@@ -14,6 +14,11 @@ and the new subcommand syntax::
     blesta discover models
     blesta discover methods Clients
     blesta discover spec Clients getList
+
+``--read-only`` (or ``BLESTA_READ_ONLY=1``) refuses writes before any
+request is sent::
+
+    blesta --read-only call clients getList
 """
 
 from __future__ import annotations
@@ -62,6 +67,15 @@ def _build_parser() -> argparse.ArgumentParser:
         help="[Legacy] Show the last API request made.",
     )
 
+    parser.add_argument(
+        "--read-only",
+        action="store_true",
+        help=(
+            "Refuse writes (POST/PUT/DELETE, or GET to a write method) before"
+            " any request is sent. Also set by BLESTA_READ_ONLY=1."
+        ),
+    )
+
     # ---- Subcommands ----------------------------------------------------
     subparsers = parser.add_subparsers(dest="subcommand", metavar="COMMAND")
 
@@ -87,6 +101,8 @@ def main() -> None:
 
     Set ``BLESTA_AUTH_METHOD`` to ``"header"`` to use header-based auth.
     Set ``BLESTA_ALLOW_HTTP=1`` to permit ``http://`` base URLs.
+    Pass ``--read-only`` or set ``BLESTA_READ_ONLY=1`` to refuse writes; a
+    refused write prints a JSON error and exits ``1``.
     """
     try:
         from dotenv import load_dotenv
@@ -98,16 +114,23 @@ def main() -> None:
     parser = _build_parser()
     args = parser.parse_args()
 
-    # ---- Route to subcommand -------------------------------------------
-    if args.subcommand is not None:
-        # Dispatch to registered subcommand handler.
-        args.func(args)
-        return
+    from blesta_sdk.core.errors import BlestaReadOnlyError
 
-    # ---- Legacy flat-flag mode (--model / --method) --------------------
-    if args.model or args.method:
-        _run_legacy(args)
-        return
+    try:
+        # ---- Route to subcommand ---------------------------------------
+        if args.subcommand is not None:
+            # Dispatch to registered subcommand handler.
+            args.func(args)
+            return
+
+        # ---- Legacy flat-flag mode (--model / --method) ----------------
+        if args.model or args.method:
+            _run_legacy(args)
+            return
+    except BlestaReadOnlyError as exc:
+        from blesta_sdk.cli.formatters import print_error
+
+        print_error(str(exc))
 
     # No args at all → print help.
     parser.print_help()
@@ -143,7 +166,7 @@ def _run_legacy(args: argparse.Namespace) -> None:
             log.warning("Duplicate CLI param '%s' — last value wins", k)
         params[k] = v
 
-    api = _build_cli_client()
+    api = _build_cli_client(read_only=getattr(args, "read_only", False))
     response = api.submit(args.model, args.method, params, args.action)
 
     if response.status_code == 200:

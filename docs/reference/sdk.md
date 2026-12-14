@@ -14,6 +14,7 @@ from blesta_sdk import BlestaEnvConfig
 from blesta_sdk import BlestaDiscovery, MethodSpec
 from blesta_sdk import BlestaError, BlestaAPIError, BlestaAuthError
 from blesta_sdk import BlestaRateLimitError, BlestaServerError, PaginationError
+from blesta_sdk import BlestaReadOnlyError
 from blesta_sdk import BlestaResponse
 
 # Canonical sub-package imports (v0.8+)
@@ -47,6 +48,7 @@ api = BlestaRequest(
     pool_maxsize=10,        # max connections per pool (default 10)
     raise_on_error=False,   # True to raise BlestaError on HTTP errors AND HTTP 200 body errors
     allow_http=False,       # True to permit http:// URLs (local/dev only — sends key in plaintext)
+    read_only=False,        # True to refuse every write before it is sent (see Read-Only Mode)
 )
 ```
 
@@ -64,6 +66,47 @@ with BlestaRequest(url, user, key) as api:
     response = api.get("clients", "getList")
 # session closed automatically
 ```
+
+## Read-Only Mode
+
+Pass `read_only=True` to `BlestaRequest`, `AsyncBlestaRequest`, or `BlestaCLIRequest` for a
+client that cannot write. Every write raises `BlestaReadOnlyError` (a `BlestaError` subclass)
+**before** any HTTP request is sent or any `php`/`ssh` process is started. The default is
+`False`, which changes nothing.
+
+```python
+from blesta_sdk import BlestaReadOnlyError, BlestaRequest
+
+api = BlestaRequest(url, user, key, read_only=True)
+
+api.get_all("invoices", "getList")       # reads work unchanged
+api.count("transactions")
+api.get_report("tax_liability", "2025-01-01", "2025-01-31")
+
+try:
+    api.post("clients", "create", {...})
+except BlestaReadOnlyError as exc:
+    print(exc.model, exc.method, exc.action)   # clients create POST
+```
+
+What a read-only client refuses:
+
+| Method | Refused when |
+|---|---|
+| `post`, `put`, `delete` | Always |
+| `submit` | `action` is `POST`, `PUT` or `DELETE` (including the `POST` default) |
+| `call` | The given or inferred action is `POST`, `PUT` or `DELETE` (the async client's ambiguous-name `POST` fallback included) |
+| `get`, `submit(..., "GET")`, `call(..., action="GET")` | The method writes: the bundled schema gives it a non-GET HTTP method, or, when the schema does not classify it, its name starts with a write prefix (`add`, `create`, `edit`, `update`, `set`, `delete`, `remove`, `cancel`, ...). Blesta runs the named method whatever the verb, so `get("clients", "delete", ...)` would still delete |
+
+Everything else reads and works as before: `get`, `iter_all`, `iter_pages`, `get_all`,
+`get_all_fast`, `call_all`, `count`, `count_for`, `extract`, `get_report`,
+`get_report_series`, `get_report_series_pages`, `get_report_series_concurrent`, and
+discovery. A refused request does not update `get_last_request()`, and `repr()` is
+unchanged.
+
+The guard is a safeguard in the client, not a permission boundary: a `GET` to a method that
+neither the schema nor its name marks as a write is sent. For a hard guarantee, also give the
+API user no write access in Blesta.
 
 ## Requests and Responses
 
@@ -404,6 +447,16 @@ Override credentials inline (useful in tests):
 ```python
 cfg = BlestaEnvConfig("dev", url="https://dev.example.com/api", user="u", key="k")
 api = cfg.client(max_retries=3)
+```
+
+Read-only clients: pass `read_only=True`, or set `BLESTA_{ENV}_READ_ONLY` (`1`/`true`/`yes`/`on`
+or `0`/`false`/`no`/`off`; any other value raises `ValueError`). Like the credentials, it is
+read per environment only. `cfg.read_only` reports the result, and `cfg.client(read_only=...)`
+overrides it for one client.
+
+```python
+cfg = BlestaEnvConfig("live", read_only=True)
+api = cfg.client()          # every write raises BlestaReadOnlyError
 ```
 
 `.env` file support requires `pip install blesta_sdk[cli]`. See `.env.example` for the

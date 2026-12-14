@@ -12,11 +12,12 @@ import os
 from typing import Any, Literal
 
 from blesta_sdk.core.client import BlestaRequest
+from blesta_sdk.core.read_only import parse_read_only
 
 #: Cache of clients keyed by resolved configuration. The MCP server is
 #: long-lived and handles many tool calls; reusing one client per config keeps
 #: HTTP connection pooling alive instead of discarding a Session per call.
-_CLIENT_CACHE: dict[tuple[str, str, str, str, bool], BlestaRequest] = {}
+_CLIENT_CACHE: dict[tuple[str, str, str, str, bool, bool], BlestaRequest] = {}
 
 
 def _reset_client_cache() -> None:
@@ -44,6 +45,15 @@ def _creds_from_env() -> tuple[str, str, str]:
     return url, user, key
 
 
+def read_only_from_env() -> bool:
+    """Return whether ``BLESTA_READ_ONLY`` asks for a read-only server.
+
+    :raises ValueError: If the variable holds an unrecognised value, so a
+        typo fails closed instead of leaving writes enabled.
+    """
+    return parse_read_only(os.getenv("BLESTA_READ_ONLY"), "BLESTA_READ_ONLY")
+
+
 def _build_client(**kwargs: Any) -> Any:
     """Return a :class:`~blesta_sdk.core.client.BlestaRequest` from env creds.
 
@@ -51,6 +61,9 @@ def _build_client(**kwargs: Any) -> Any:
     reuse one client (and its pooled HTTP session) rather than opening a new
     connection each time. Calls that pass extra *kwargs* are never cached, since
     those may vary per call.
+
+    When ``BLESTA_READ_ONLY`` is true the client is read-only, and a
+    ``read_only=False`` in *kwargs* cannot turn that off.
 
     :param kwargs: Extra kwargs forwarded to :class:`BlestaRequest`.
     :return: Configured client instance.
@@ -69,6 +82,8 @@ def _build_client(**kwargs: Any) -> Any:
         "yes",
         "on",
     }
+    requested = bool(kwargs.pop("read_only", False))
+    read_only = read_only_from_env() or requested
     if kwargs:
         return BlestaRequest(
             url,
@@ -76,9 +91,10 @@ def _build_client(**kwargs: Any) -> Any:
             key,
             auth_method=auth_method,
             allow_http=allow_http,
+            read_only=read_only,
             **kwargs,
         )
-    cache_key = (url, user, key, auth_method, allow_http)
+    cache_key = (url, user, key, auth_method, allow_http, read_only)
     client = _CLIENT_CACHE.get(cache_key)
     if client is None:
         client = BlestaRequest(
@@ -87,6 +103,7 @@ def _build_client(**kwargs: Any) -> Any:
             key,
             auth_method=auth_method,
             allow_http=allow_http,
+            read_only=read_only,
         )
         _CLIENT_CACHE[cache_key] = client
     return client

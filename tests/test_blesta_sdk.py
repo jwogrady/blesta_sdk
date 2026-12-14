@@ -34,6 +34,7 @@ def test_all_exports():
         "BlestaEnvConfig",
         "BlestaError",
         "BlestaRateLimitError",
+        "BlestaReadOnlyError",
         "BlestaRequest",
         "BlestaResponse",
         "BlestaServerError",

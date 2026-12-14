@@ -53,7 +53,7 @@ def run(args: argparse.Namespace) -> None:
 
     params = parse_params(args.params)
 
-    api = _build_cli_client()
+    api = _build_cli_client(read_only=getattr(args, "read_only", False))
 
     if args.action is not None:
         response = api.submit(args.model, args.method, params, args.action)

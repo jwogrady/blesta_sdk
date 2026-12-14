@@ -59,19 +59,25 @@ def parse_params(raw_params: list[str] | None) -> dict[str, Any]:
     return params
 
 
-def _build_cli_client() -> BlestaRequest:
+def _build_cli_client(read_only: bool = False) -> BlestaRequest:
     """Create a :class:`~blesta_sdk.core.client.BlestaRequest` from CLI env vars.
 
     Reads ``BLESTA_API_URL``, ``BLESTA_API_USER``, ``BLESTA_API_KEY``,
-    ``BLESTA_AUTH_METHOD`` (default ``"basic"``), and ``BLESTA_ALLOW_HTTP``
-    from the environment and returns a configured client.
+    ``BLESTA_AUTH_METHOD`` (default ``"basic"``), ``BLESTA_ALLOW_HTTP``,
+    and ``BLESTA_READ_ONLY`` from the environment and returns a configured
+    client.
 
     Calls :func:`print_error` (which exits) if any required credential is
-    missing or if ``BLESTA_AUTH_METHOD`` is not ``"basic"`` or ``"header"``.
+    missing, if ``BLESTA_AUTH_METHOD`` is not ``"basic"`` or ``"header"``,
+    or if ``BLESTA_READ_ONLY`` is not a recognised boolean.
 
+    :param read_only: Build a read-only client (``--read-only``). The
+        client is also read-only when ``BLESTA_READ_ONLY`` is true; either
+        one is enough.
     :return: Configured :class:`~blesta_sdk.core.client.BlestaRequest`.
     """
     from blesta_sdk.core.client import BlestaRequest
+    from blesta_sdk.core.read_only import parse_read_only
 
     url = os.getenv("BLESTA_API_URL")
     user = os.getenv("BLESTA_API_USER")
@@ -88,12 +94,19 @@ def _build_cli_client() -> BlestaRequest:
             " must be 'basic' or 'header'."
         )
     allow_http = os.getenv("BLESTA_ALLOW_HTTP", "").strip().lower() in _TRUTHY_ENV
+    try:
+        env_read_only = parse_read_only(
+            os.getenv("BLESTA_READ_ONLY"), "BLESTA_READ_ONLY"
+        )
+    except ValueError as exc:
+        print_error(str(exc))
     return BlestaRequest(
         url,
         user,
         key,
         auth_method=auth_method,
         allow_http=allow_http,
+        read_only=read_only or env_read_only,
     )
 
 
