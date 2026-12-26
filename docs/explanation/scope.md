@@ -60,6 +60,12 @@ implementation, in the consumer that owns it.
 This mirrors Blare's `docs/explanation/architecture.md`, "Dependency
 direction", seen from the SDK side.
 
+### Release and deployment boundary
+
+The SDK is the reusable service code for Blesta access. A deployed service instance assembles a pinned SDK version with its own business schema, access policy, and operator interfaces. The instance chooses its credentials and whether to enforce read-only mode. The SDK implements authentication and the read-only request guard.
+
+Release generic changes to the SDK as a package. A consuming instance upgrades by changing its dependency pin in code, testing its behavior, and building and deploying a new version of its own artifact. The host stays on its infrastructure lifecycle. The SDK's generic CLI and MCP tools remain available to consumers who need direct access to Blesta's model and method vocabulary.
+
 ### Telling the two apart
 
 Ask whether the answer would differ between two businesses running the same
@@ -101,14 +107,7 @@ grep -rniE "prime|apex|blare|status26|aware|jef|hoa|churn|mrr|retention|taxonom|
    1.0. They are a compatibility shim, not business meaning, and the rule
    allows them until then.
 
-2. **`coerce.py` names a consumer in its docstring.** The module docstring
-   says the helpers' behaviour "is pinned to the helpers in blare's
-   `_util.py`". The code carries no Blare meaning: the helpers decode
-   Blesta's wire format and nothing else. The sentence does, however, tie the
-   SDK's contract to one consumer's file. The rule says the contract is the
-   documented behaviour of each helper, which is covered by
-   `tests/test_coerce.py`. Follow-up: reword the docstring to state that
-   contract without naming a consumer.
+2. **The coercion contract now stands on its own.** The earlier docstring tied the helpers to a consumer's implementation. The 0.10.0 documentation instead defines the wire format and the behavior covered by `tests/test_coerce.py`.
 
 3. **No other matches carry consumer meaning.**
    - "customer" appears only in the `blesta_extract_customer_snapshot` MCP
