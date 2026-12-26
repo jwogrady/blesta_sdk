@@ -32,4 +32,4 @@ build:
 
 # Deploy to stage or prod
 deploy env:
-    @echo "deploy: this repo releases via release-please -> tag -> publish.yml -> PyPI; there is no ~/.config/infra target for a published package"
+    @echo "deploy: this repo releases via release-please -> tag -> publish.yml -> PyPI; there is no ~/.config/kato target for a published package"
